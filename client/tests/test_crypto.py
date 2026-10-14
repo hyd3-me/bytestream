@@ -701,3 +701,18 @@ def test_derive_and_store_secret_returns_none_without_session(
     result = keystore_secrets.derive_and_store_secret(own, peer)
 
     assert result is None
+
+
+def test_derive_and_store_secret_returns_none_without_own_package(
+    test_account, test_account_b, signed_package_b
+):
+    own = test_account.address
+    peer = test_account_b.address
+    fake_mkid = "missing_mkid"
+
+    browser_packages.store_key_package(signed_package_b)
+    tab_state.set_current_master_key_id(own, fake_mkid)
+
+    result = keystore_secrets.derive_and_store_secret(own, peer)
+
+    assert result is None
