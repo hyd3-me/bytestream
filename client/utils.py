@@ -2,6 +2,8 @@
 
 # path: client/utils.py
 
+from web3 import Web3
+
 # --- Public API ---
 
 
@@ -16,4 +18,8 @@ def normalize_address(address: str) -> str:
 
 
 def is_valid_eth_address(address: str) -> bool:
-    pass
+    return Web3.is_address(address)
+
+
+def is_valid_eth_address(address: str) -> bool:
+    return Web3.is_address(address)
