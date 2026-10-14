@@ -6,4 +6,5 @@
 
 
 def get_dm_room_id(addr1: str, addr2: str) -> str:
-    pass
+    a, b = sorted([addr1, addr2])
+    return f"dm:{a}:{b}"
