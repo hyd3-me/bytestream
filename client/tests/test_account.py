@@ -184,3 +184,34 @@ def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b)
     ciphertext = crypto.encrypt_message(aes_key, plaintext, nonce)
     decrypted = crypto.decrypt_message(secret_b["aes_key"], ciphertext, nonce)
     assert decrypted == plaintext
+
+
+def test_shared_secret_between_two_users(test_account, test_account_b):
+    alice = test_account.address
+    bob = test_account_b.address
+
+    result_a = account.setup_new_account(alice, test_account)
+    result_b = account.setup_new_account(bob, test_account_b)
+    alice_mkid = result_a["master_key_id"]
+    bob_mkid = result_b["master_key_id"]
+
+    request = exchange.build_key_exchange_request(alice, bob)
+    response = exchange.handle_key_exchange_request(request, bob)
+    exchange.handle_key_exchange_response(response, alice)
+
+    secret_a = browser_secrets.derive_and_store_secret(alice, bob)
+    secret_b = browser_secrets.derive_and_store_secret(bob, alice)
+
+    assert secret_a is not None
+    assert secret_b is not None
+    assert secret_a["shared_secret"] == secret_b["shared_secret"]
+    assert secret_a["aes_key"] == secret_b["aes_key"]
+
+    pair_a = browser_secrets.build_master_key_id_pair(alice_mkid, bob_mkid)
+    pair_b = browser_secrets.build_master_key_id_pair(bob_mkid, alice_mkid)
+    assert pair_a == pair_b
+
+    cached = browser_secrets.get_secret(pair_a)
+    assert cached is not None
+    assert cached["shared_secret"] == secret_a["shared_secret"]
+    assert cached["aes_key"] == secret_a["aes_key"]
