@@ -1,6 +1,6 @@
 """Message building and parsing for encrypted chat."""
 
-# path: client/keystore/message.py
+# path: client/protocol/message.py
 
 # --- Imports ---
 

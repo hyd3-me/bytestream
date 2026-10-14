@@ -1,13 +1,13 @@
 """Key exchange protocol: request, response, and processing."""
 
-# path: client/keystore/exchange.py
+# path: client/protocol/exchange.py
 
 # --- Imports ---
 
 import base64
 
 import client.crypto as crypto
-from client.keystore import package_ops
+from client.protocol import package_ops
 from client.keystore.browser import packages as browser_packages
 from client.keystore.tab import tab_state
 

@@ -8,7 +8,8 @@ import secrets
 
 import client.crypto as crypto
 import client.wallet as wallet
-from client.keystore import at_rest, package_ops
+from client.keystore import at_rest
+from client.protocol import package_ops
 from client.keystore.browser import packages as browser_packages
 from client.keystore.browser import device, protection, recovery
 from client.keystore.memory import session

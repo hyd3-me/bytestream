@@ -37,7 +37,7 @@ TEST_REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/1")
 os.environ["REDIS_URL"] = TEST_REDIS_URL
 
 from client import crypto, wallet
-from client.keystore import package_ops
+from client.protocol import package_ops
 from main import app, fastapi_app
 from app.core.config import get_settings
 from app.core.redis import get_redis

@@ -1,6 +1,6 @@
 """Package operations: build, sign, verify public key packages."""
 
-# path: client/keystore/package_ops.py
+# path: client/protocol/package_ops.py
 
 # --- Imports ---
 

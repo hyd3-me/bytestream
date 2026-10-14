@@ -7,7 +7,8 @@
 import secrets
 
 from client import crypto
-from client.keystore import account, at_rest, exchange
+from client.keystore import account, at_rest
+from client.protocol import exchange
 from client.keystore.browser import (
     device,
     packages as browser_packages,

@@ -4,7 +4,7 @@
 
 # --- Imports ---
 
-from client.keystore import message
+from client.protocol import message
 
 
 # --- Tests ---

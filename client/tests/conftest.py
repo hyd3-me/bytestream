@@ -19,7 +19,7 @@ from eth_account.messages import encode_defunct
 import pytest
 
 from client import crypto, crypto_constants
-from client.keystore import package_ops
+from client.protocol import package_ops
 from client.keystore.browser import packages as keystore_browser_packages
 from client.keystore.browser import packages as keystore_browser_packages
 from client.keystore.tab import tab_state as keystore_tab_state
