@@ -1,0 +1,9 @@
+"""Shared client utilities."""
+
+# path: client/utils.py
+
+# --- Public API ---
+
+
+def get_dm_room_id(addr1: str, addr2: str) -> str:
+    pass
