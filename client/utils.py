@@ -13,3 +13,7 @@ def normalize_address(address: str) -> str:
     if not isinstance(address, str):
         raise TypeError("address must be str")
     return address.lower()
+
+
+def is_valid_eth_address(address: str) -> bool:
+    pass
