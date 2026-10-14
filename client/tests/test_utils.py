@@ -40,3 +40,8 @@ def test_normalize_address_raises_on_non_string():
         utils.normalize_address(None)
     with pytest.raises(TypeError):
         utils.normalize_address(123)
+
+
+def test_is_valid_eth_address_exists():
+    assert hasattr(utils, "is_valid_eth_address")
+    assert callable(utils.is_valid_eth_address)
