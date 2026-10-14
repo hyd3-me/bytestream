@@ -21,6 +21,24 @@ and evolves with the protocol.
 The fixed message is defined in `client/crypto_constants.py`
 (`FIXED_MESSAGE`).
 
+### 2.1 Address Format
+
+Ethereum addresses may appear in two formats:
+
+- Lowercase: `0xabcdef...`
+- Checksum (EIP-55): `0xAbCdEf...`
+
+The client always normalizes addresses to lowercase at the point where
+they enter the system (wallet, WebSocket message, exchange package).
+All internal storage, comparisons, and signing use lowercase addresses
+only.
+
+Checksum format is used only for display in the UI. If a checksum address
+is passed to a boundary function, it is normalized immediately.
+
+The server rejects authentication requests where the address is not in
+lowercase form.
+
 ## 3. Device Keys
 
 From the master key, two key pairs are derived using HKDF:
