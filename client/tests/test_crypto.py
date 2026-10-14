@@ -685,3 +685,19 @@ def test_derive_and_store_secret_with_explicit_peer_mkid(
     _, bob_pub = x25519_keypair_b
     expected = crypto.compute_shared_secret(alice_priv, bob_pub)
     assert result["shared_secret"] == expected
+
+
+def test_derive_and_store_secret_returns_none_without_session(
+    test_account, test_account_b, signed_package, signed_package_b
+):
+    own = test_account.address
+    peer = test_account_b.address
+    own_mkid = signed_package["master_key_id"]
+
+    browser_packages.store_key_package(signed_package)
+    browser_packages.store_key_package(signed_package_b)
+    tab_state.set_current_master_key_id(own, own_mkid)
+
+    result = keystore_secrets.derive_and_store_secret(own, peer)
+
+    assert result is None
