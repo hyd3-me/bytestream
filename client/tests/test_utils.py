@@ -25,3 +25,9 @@ def test_get_dm_room_id_returns_deterministic_id():
 def test_normalize_address_exists():
     assert hasattr(utils, "normalize_address")
     assert callable(utils.normalize_address)
+
+
+def test_normalize_address_returns_lowercase():
+    assert utils.normalize_address("0xAbCdEf") == "0xabcdef"
+    assert utils.normalize_address("0xabcdef") == "0xabcdef"
+    assert utils.normalize_address("0XABCDEF") == "0xabcdef"
