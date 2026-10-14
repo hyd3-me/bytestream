@@ -20,3 +20,8 @@ def test_get_dm_room_id_returns_deterministic_id():
 
     assert utils.get_dm_room_id(addr_a, addr_b) == "dm:0xaaa:0xbbb"
     assert utils.get_dm_room_id(addr_b, addr_a) == "dm:0xaaa:0xbbb"
+
+
+def test_normalize_address_exists():
+    assert hasattr(utils, "normalize_address")
+    assert callable(utils.normalize_address)
