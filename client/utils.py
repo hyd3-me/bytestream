@@ -10,4 +10,4 @@ def get_dm_room_id(addr1: str, addr2: str) -> str:
 
 
 def normalize_address(address: str) -> str:
-    pass
+    return address.lower()
