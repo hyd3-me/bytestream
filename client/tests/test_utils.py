@@ -45,3 +45,16 @@ def test_normalize_address_raises_on_non_string():
 def test_is_valid_eth_address_exists():
     assert hasattr(utils, "is_valid_eth_address")
     assert callable(utils.is_valid_eth_address)
+
+
+def test_is_valid_eth_address_valid():
+    assert utils.is_valid_eth_address("0x" + "1" * 40) is True
+    assert utils.is_valid_eth_address("0x" + "a" * 40) is True
+    valid_checksum = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+    assert utils.is_valid_eth_address(valid_checksum) is True
+
+
+def test_is_valid_eth_address_invalid():
+    assert utils.is_valid_eth_address("0x" + "1" * 39) is False
+    assert utils.is_valid_eth_address("0x" + "g" * 40) is False
+    assert utils.is_valid_eth_address("0x" + "1" * 41) is False
