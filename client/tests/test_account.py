@@ -5,6 +5,7 @@
 # --- Imports ---
 
 import secrets
+from web3 import Web3
 
 from client import crypto
 from client.keystore import account, at_rest
@@ -144,7 +145,7 @@ def test_setup_new_account_returns_ok_with_master_key_id(test_account):
 
 
 def test_setup_new_account_persists_all_state(test_account):
-    address = test_account.address
+    address = test_account.address.lower()
 
     result = account.setup_new_account(address, test_account)
     mkid = result["master_key_id"]
@@ -161,8 +162,8 @@ def test_setup_new_account_persists_all_state(test_account):
 
 
 def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b):
-    alice = test_account.address
-    bob = test_account_b.address
+    alice = test_account.address.lower()
+    bob = test_account_b.address.lower()
 
     result_a = account.setup_new_account(alice, test_account)
     result_b = account.setup_new_account(bob, test_account_b)
@@ -188,8 +189,8 @@ def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b)
 
 
 def test_shared_secret_between_two_users(test_account, test_account_b):
-    alice = test_account.address
-    bob = test_account_b.address
+    alice = test_account.address.lower()
+    bob = test_account_b.address.lower()
 
     result_a = account.setup_new_account(alice, test_account)
     result_b = account.setup_new_account(bob, test_account_b)
@@ -216,3 +217,15 @@ def test_shared_secret_between_two_users(test_account, test_account_b):
     assert cached is not None
     assert cached["shared_secret"] == secret_a["shared_secret"]
     assert cached["aes_key"] == secret_a["aes_key"]
+
+
+def test_setup_new_account_normalizes_address_to_lowercase(test_account):
+    checksum_address = Web3.to_checksum_address(test_account.address)
+    assert checksum_address != checksum_address.lower()
+
+    result = account.setup_new_account(checksum_address, test_account)
+
+    mkid = result["master_key_id"]
+    package = browser_packages.get_key_package_by_id(checksum_address.lower(), mkid)
+    assert package is not None
+    assert package["eth_address"] == checksum_address.lower()

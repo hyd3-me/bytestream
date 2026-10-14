@@ -7,6 +7,7 @@
 import secrets
 
 import client.crypto as crypto
+import client.utils as utils
 import client.wallet as wallet
 from client.keystore import at_rest
 from client.protocol import package_ops
@@ -67,6 +68,7 @@ def unlock_account(eth_address: str, pin: str | None = None) -> dict:
 
 
 def setup_new_account(eth_address: str, signer) -> dict:
+    eth_address = utils.normalize_address(eth_address)
     signature = wallet.sign_fixed_message(signer)
     master_key = crypto.derive_master_key(signature)
     _, x25519_public = crypto.derive_x25519_keypair(master_key)
