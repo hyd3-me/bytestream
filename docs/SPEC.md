@@ -210,8 +210,10 @@ Binary concatenation, in order:
 1. sender_address (UTF-8)
 2. room_id (UTF-8)
 3. message_id (20 bytes)
+4. content_hash (32 bytes)
 
-This binds the message to the sender and room.
+This binds the message to the sender, room, and exact content,
+preventing replay or content tampering.
 
 ## 12. Encryption
 
