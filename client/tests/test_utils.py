@@ -4,6 +4,8 @@
 
 # --- Imports ---
 
+import pytest
+
 from client import utils
 
 
@@ -31,3 +33,10 @@ def test_normalize_address_returns_lowercase():
     assert utils.normalize_address("0xAbCdEf") == "0xabcdef"
     assert utils.normalize_address("0xabcdef") == "0xabcdef"
     assert utils.normalize_address("0XABCDEF") == "0xabcdef"
+
+
+def test_normalize_address_raises_on_non_string():
+    with pytest.raises(TypeError):
+        utils.normalize_address(None)
+    with pytest.raises(TypeError):
+        utils.normalize_address(123)
