@@ -12,3 +12,11 @@ from client import utils
 def test_get_dm_room_id_exists():
     assert hasattr(utils, "get_dm_room_id")
     assert callable(utils.get_dm_room_id)
+
+
+def test_get_dm_room_id_returns_deterministic_id():
+    addr_a = "0xaaa"
+    addr_b = "0xbbb"
+
+    assert utils.get_dm_room_id(addr_a, addr_b) == "dm:0xaaa:0xbbb"
+    assert utils.get_dm_room_id(addr_b, addr_a) == "dm:0xaaa:0xbbb"
