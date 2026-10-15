@@ -25,4 +25,4 @@ def is_valid_eth_address(address: str) -> bool:
 
 
 def normalize_address(address: str) -> str:
-    pass
+    return address.lower()
