@@ -8,6 +8,7 @@ import base64
 import json
 
 import pytest
+from web3 import Web3
 from eth_account.messages import encode_defunct
 
 from client import crypto, crypto_constants
@@ -732,3 +733,15 @@ def test_derive_and_store_secret_returns_none_without_peer_package(
     result = keystore_secrets.derive_and_store_secret(own, peer)
 
     assert result is None
+
+
+def test_ensure_peer_key_package_normalizes_peer_address(
+    test_account_b, signed_package_b
+):
+    browser_packages.store_key_package(signed_package_b)
+    checksum_peer = Web3.to_checksum_address(test_account_b.address)
+
+    result = keystore_exchange.ensure_peer_key_package("0xaaa", checksum_peer)
+
+    assert result is not None
+    assert result["package"]["eth_address"] == test_account_b.address.lower()
