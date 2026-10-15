@@ -148,6 +148,7 @@ class SocketIOManager:
         target = data.get("target_address")
         if not target or not utils.is_valid_eth_address(target):
             return
+        target = utils.normalize_address(target)
 
         async with db_manager.get_conn() as conn:
             if await crud.room_exists(conn, address, target):
