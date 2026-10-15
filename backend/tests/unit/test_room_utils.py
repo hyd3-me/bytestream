@@ -39,3 +39,8 @@ def test_is_valid_eth_address_invalid():
     )  # web3 accepts addresses without 0x
     assert utils.is_valid_eth_address("0x" + "g" * 40) is False  # invalid hex
     assert utils.is_valid_eth_address("0x" + "1" * 41) is False  # too long
+
+
+def test_normalize_address_exists():
+    assert hasattr(utils, "normalize_address")
+    assert callable(utils.normalize_address)
