@@ -7,6 +7,7 @@
 import base64
 
 import client.crypto as crypto
+import client.utils as utils
 from client.protocol import package_ops
 from client.keystore.browser import packages as browser_packages
 from client.keystore.tab import tab_state
@@ -15,6 +16,7 @@ from client.keystore.tab import tab_state
 
 
 def ensure_peer_key_package(own_address: str, peer_address: str) -> dict | None:
+    peer_address = utils.normalize_address(peer_address)
     package = browser_packages.get_peer_key_package(peer_address)
     if package:
         return {"action": "use_cached", "package": package}
