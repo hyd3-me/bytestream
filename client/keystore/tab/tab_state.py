@@ -4,6 +4,7 @@
 
 # --- Imports ---
 
+import client.utils as utils
 from client.keystore.browser import packages as browser_packages
 
 # --- Storage ---
@@ -47,7 +48,7 @@ def get_key_package(eth_address: str, master_key_id: str = "current"):
 
 def set_active_address(eth_address: str) -> None:
     global _active_address
-    _active_address = eth_address
+    _active_address = utils.normalize_address(eth_address)
 
 
 def get_active_address() -> str | None:
