@@ -745,3 +745,28 @@ def test_ensure_peer_key_package_normalizes_peer_address(
 
     assert result is not None
     assert result["package"]["eth_address"] == test_account_b.address.lower().lower()
+
+
+def test_handle_key_exchange_request_rejects_checksum_sender(
+    test_account, test_account_b, x25519_keypair_b, ed25519_keypair_b
+):
+    checksum_sender = Web3.to_checksum_address(test_account_b.address)
+
+    _, x_pub = x25519_keypair_b
+    _, e_pub = ed25519_keypair_b
+    base = package_ops.build_key_package(checksum_sender, x_pub, e_pub)
+    checksum_package = package_ops.sign_key_package(test_account_b, base)
+
+    message = {
+        "type": "key_exchange_request",
+        "request_id": "test",
+        "sender_address": checksum_sender,
+        "requested_master_key_id": "current",
+        "sender_package": checksum_package,
+    }
+
+    result = keystore_exchange.handle_key_exchange_request(
+        message, test_account.address.lower()
+    )
+
+    assert result == {}
