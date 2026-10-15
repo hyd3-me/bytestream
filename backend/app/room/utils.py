@@ -22,3 +22,7 @@ def get_dm_room_id(addr1: str, addr2: str) -> str:
 
 def is_valid_eth_address(address: str) -> bool:
     return get_web3().is_address(address)
+
+
+def normalize_address(address: str) -> str:
+    pass
