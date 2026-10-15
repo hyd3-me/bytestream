@@ -157,3 +157,30 @@ async def test_handle_create_room_request_sends_invitation_when_room_does_not_ex
     await manager.ws_manager.handle_create_room_request(sid, data)
 
     mock_get_redis_pool.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_handle_create_room_request_normalizes_target_address(mocker):
+    sid = "test_sid"
+    address_a = "0xaaa"
+    checksum_target = "0xAbCdEf"
+    data = {"target_address": checksum_target}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address_a}
+    )
+    mocker.patch("app.room.utils.is_valid_eth_address", return_value=True)
+    mocker.patch("app.room.crud.room_exists", return_value=False)
+    mocker.patch(
+        "app.core.database.db_manager.get_conn", return_value=FakeAsyncContextManager()
+    )
+    mocker.patch("app.ws.manager.get_redis_pool", return_value=mocker.AsyncMock())
+    mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    mock_save = mocker.patch("app.room.redis_utils.save_room_request")
+
+    await manager.ws_manager.handle_create_room_request(sid, data)
+
+    call_args = mock_save.call_args
+    target_arg = call_args.args[3]
+    assert target_arg == checksum_target.lower()
