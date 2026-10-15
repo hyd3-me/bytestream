@@ -357,7 +357,7 @@ def test_sign_key_package_adds_eth_signature(
     _, e_pub = ed25519_keypair
 
     base_package = package_ops.build_key_package(
-        test_account.address,
+        test_account.address.lower(),
         x_pub,
         e_pub,
     )
@@ -385,7 +385,7 @@ def test_verify_key_package_accepts_valid_package(
     _, e_pub = ed25519_keypair
 
     base_package = package_ops.build_key_package(
-        test_account.address,
+        test_account.address.lower(),
         x_pub,
         e_pub,
     )
@@ -402,7 +402,7 @@ def test_verify_key_package_rejects_tampered_address(
     _, e_pub = ed25519_keypair
 
     base_package = package_ops.build_key_package(
-        test_account.address,
+        test_account.address.lower(),
         x_pub,
         e_pub,
     )
@@ -432,11 +432,11 @@ def test_clear_packages_exists():
 def test_clear_packages_removes_packages(test_account, signed_package):
     browser_packages.store_key_package(signed_package)
 
-    browser_packages.clear_packages(test_account.address)
+    browser_packages.clear_packages(test_account.address.lower())
 
     assert (
         browser_packages.get_key_package_by_id(
-            test_account.address, signed_package["master_key_id"]
+            test_account.address.lower(), signed_package["master_key_id"]
         )
         is None
     )
@@ -446,7 +446,7 @@ def test_store_key_package_stores_by_address_and_id(test_account, signed_package
     browser_packages.store_key_package(signed_package)
 
     retrieved = browser_packages.get_key_package_by_id(
-        test_account.address, signed_package["master_key_id"]
+        test_account.address.lower(), signed_package["master_key_id"]
     )
     assert retrieved == signed_package
 
@@ -455,7 +455,7 @@ def test_store_key_package_does_not_set_current(test_account, signed_package):
     browser_packages.store_key_package(signed_package)
 
     with pytest.raises(ValueError):
-        tab_state.get_current_key_package(test_account.address)
+        tab_state.get_current_key_package(test_account.address.lower())
 
 
 def test_load_x25519_public_key_exists():
@@ -480,12 +480,12 @@ def test_get_peer_key_package_exists():
 def test_get_peer_key_package_returns_latest(test_account, signed_package):
     browser_packages.store_key_package(signed_package)
 
-    result = browser_packages.get_peer_key_package(test_account.address)
+    result = browser_packages.get_peer_key_package(test_account.address.lower())
     assert result == signed_package
 
 
 def test_get_peer_key_package_returns_none_when_empty(test_account):
-    assert browser_packages.get_peer_key_package(test_account.address) is None
+    assert browser_packages.get_peer_key_package(test_account.address.lower()) is None
 
 
 def test_ensure_peer_key_package_exists():
@@ -499,7 +499,7 @@ def test_ensure_peer_key_package_returns_cached_package(
     browser_packages.store_key_package(signed_package_b)
 
     result = keystore_exchange.ensure_peer_key_package(
-        test_account.address, test_account_b.address
+        test_account.address.lower(), test_account_b.address.lower()
     )
 
     assert result["action"] == "use_cached"
@@ -516,11 +516,11 @@ def test_build_key_exchange_request_returns_message_with_own_package(
 ):
     browser_packages.store_key_package(signed_package)
     tab_state.set_current_master_key_id(
-        test_account.address, signed_package["master_key_id"]
+        test_account.address.lower(), signed_package["master_key_id"]
     )
 
     message = keystore_exchange.build_key_exchange_request(
-        test_account.address, test_account_b.address
+        test_account.address.lower(), test_account_b.address.lower()
     )
 
     assert set(message.keys()) == {
@@ -531,7 +531,7 @@ def test_build_key_exchange_request_returns_message_with_own_package(
         "sender_package",
     }
     assert message["type"] == "key_exchange_request"
-    assert message["sender_address"] == test_account.address
+    assert message["sender_address"] == test_account.address.lower()
     assert message["requested_master_key_id"] == "current"
     assert message["request_id"]
     assert message["sender_package"] == signed_package
@@ -547,28 +547,28 @@ def test_handle_key_exchange_request_stores_sender_package_and_returns_response(
 ):
     browser_packages.store_key_package(signed_package)
     tab_state.set_current_master_key_id(
-        test_account.address, signed_package["master_key_id"]
+        test_account.address.lower(), signed_package["master_key_id"]
     )
 
     message = {
         "type": "key_exchange_request",
         "request_id": "dGVzdF9yZXF1ZXN0X2lk",
-        "sender_address": test_account_b.address,
+        "sender_address": test_account_b.address.lower(),
         "requested_master_key_id": "current",
         "sender_package": signed_package_b,
     }
 
     response = keystore_exchange.handle_key_exchange_request(
-        message, test_account.address
+        message, test_account.address.lower()
     )
 
     assert response["type"] == "key_exchange_response"
     assert response["request_id"] == message["request_id"]
-    assert response["sender_address"] == test_account.address
+    assert response["sender_address"] == test_account.address.lower()
     assert response["package"] == signed_package
 
     stored = browser_packages.get_key_package_by_id(
-        test_account_b.address, signed_package_b["master_key_id"]
+        test_account_b.address.lower(), signed_package_b["master_key_id"]
     )
     assert stored == signed_package_b
 
@@ -584,18 +584,18 @@ def test_handle_key_exchange_response_stores_peer_package(
     response = {
         "type": "key_exchange_response",
         "request_id": "dGVzdF9yZXF1ZXN0X2lk",
-        "sender_address": test_account.address,
+        "sender_address": test_account.address.lower(),
         "package": signed_package,
     }
 
     result = keystore_exchange.handle_key_exchange_response(
-        response, test_account_b.address
+        response, test_account_b.address.lower()
     )
 
     assert result == signed_package
 
     stored = browser_packages.get_key_package_by_id(
-        test_account.address, signed_package["master_key_id"]
+        test_account.address.lower(), signed_package["master_key_id"]
     )
     assert stored == signed_package
 
@@ -631,8 +631,8 @@ def test_derive_and_store_secret_stores_and_returns_secret(
     x25519_keypair_a,
     x25519_keypair_b,
 ):
-    own = test_account.address
-    peer = test_account_b.address
+    own = test_account.address.lower()
+    peer = test_account_b.address.lower()
     own_mkid = signed_package["master_key_id"]
     peer_mkid = signed_package_b["master_key_id"]
 
@@ -665,8 +665,8 @@ def test_derive_and_store_secret_with_explicit_peer_mkid(
     x25519_keypair_a,
     x25519_keypair_b,
 ):
-    own = test_account.address
-    peer = test_account_b.address
+    own = test_account.address.lower()
+    peer = test_account_b.address.lower()
     own_mkid = signed_package["master_key_id"]
     peer_mkid = signed_package_b["master_key_id"]
 
@@ -691,8 +691,8 @@ def test_derive_and_store_secret_with_explicit_peer_mkid(
 def test_derive_and_store_secret_returns_none_without_session(
     test_account, test_account_b, signed_package, signed_package_b
 ):
-    own = test_account.address
-    peer = test_account_b.address
+    own = test_account.address.lower()
+    peer = test_account_b.address.lower()
     own_mkid = signed_package["master_key_id"]
 
     browser_packages.store_key_package(signed_package)
@@ -707,8 +707,8 @@ def test_derive_and_store_secret_returns_none_without_session(
 def test_derive_and_store_secret_returns_none_without_own_package(
     test_account, test_account_b, signed_package_b
 ):
-    own = test_account.address
-    peer = test_account_b.address
+    own = test_account.address.lower()
+    peer = test_account_b.address.lower()
     fake_mkid = "missing_mkid"
 
     browser_packages.store_key_package(signed_package_b)
@@ -722,8 +722,8 @@ def test_derive_and_store_secret_returns_none_without_own_package(
 def test_derive_and_store_secret_returns_none_without_peer_package(
     test_account, test_account_b, master_key_a, signed_package
 ):
-    own = test_account.address
-    peer = test_account_b.address
+    own = test_account.address.lower()
+    peer = test_account_b.address.lower()
     own_mkid = signed_package["master_key_id"]
 
     browser_packages.store_key_package(signed_package)
@@ -739,9 +739,9 @@ def test_ensure_peer_key_package_normalizes_peer_address(
     test_account_b, signed_package_b
 ):
     browser_packages.store_key_package(signed_package_b)
-    checksum_peer = Web3.to_checksum_address(test_account_b.address)
+    checksum_peer = Web3.to_checksum_address(test_account_b.address.lower())
 
     result = keystore_exchange.ensure_peer_key_package("0xaaa", checksum_peer)
 
     assert result is not None
-    assert result["package"]["eth_address"] == test_account_b.address.lower()
+    assert result["package"]["eth_address"] == test_account_b.address.lower().lower()

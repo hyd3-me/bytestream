@@ -18,18 +18,16 @@ from web3 import Web3
 from eth_account.messages import encode_defunct
 import pytest
 
-from client import crypto, crypto_constants
-from client.protocol import package_ops
+from client import crypto, crypto_constants, utils
+from client.keystore.browser import device as keystore_device
 from client.keystore.browser import packages as keystore_browser_packages
-from client.keystore.browser import packages as keystore_browser_packages
-from client.keystore.tab import tab_state as keystore_tab_state
-from client.keystore.browser import secrets as keystore_secrets
 from client.keystore.browser import protection as keystore_account_protection
+from client.keystore.browser import recovery as keystore_recovery
+from client.keystore.browser import secrets as keystore_secrets
 from client.keystore.memory import session as keystore_session
 from client.keystore.tab import tab_keys as keystore_tab_keys
-from client.keystore.browser import device as keystore_device
-from client.keystore.browser import recovery as keystore_recovery
 from client.keystore.tab import tab_state as keystore_tab_state
+from client.protocol import package_ops
 
 env_path = project_root / ".env"
 
@@ -110,7 +108,8 @@ def ed25519_keypair(master_key):
 def signed_package(test_account, x25519_keypair_a, ed25519_keypair_a):
     _, x_pub = x25519_keypair_a
     _, e_pub = ed25519_keypair_a
-    base = package_ops.build_key_package(test_account.address, x_pub, e_pub)
+    address = utils.normalize_address(test_account.address)
+    base = package_ops.build_key_package(address, x_pub, e_pub)
     return package_ops.sign_key_package(test_account, base)
 
 
@@ -145,5 +144,6 @@ def _clear_crypto_state():
 def signed_package_b(test_account_b, x25519_keypair_b, ed25519_keypair_b):
     _, x_pub = x25519_keypair_b
     _, e_pub = ed25519_keypair_b
-    base = package_ops.build_key_package(test_account_b.address, x_pub, e_pub)
+    address = utils.normalize_address(test_account_b.address)
+    base = package_ops.build_key_package(address, x_pub, e_pub)
     return package_ops.sign_key_package(test_account_b, base)
