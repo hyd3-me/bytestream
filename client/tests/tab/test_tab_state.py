@@ -57,3 +57,9 @@ def test_set_and_get_active_address_roundtrip():
     master_keys.set_active_address("0xabc")
 
     assert master_keys.get_active_address() == "0xabc"
+
+
+def test_set_active_address_normalizes_to_lowercase():
+    master_keys.set_active_address("0xAbCdEf")
+
+    assert master_keys.get_active_address() == "0xabcdef"
