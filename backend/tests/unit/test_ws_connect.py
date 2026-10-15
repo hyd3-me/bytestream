@@ -128,7 +128,7 @@ async def test_handle_auth_response_success(mocker, redis_client, test_account):
 
     x_pub_b64 = base64.b64encode(b"\x01" * 32).decode("ascii")
     base_package = {
-        "eth_address": test_account.address,
+        "eth_address": test_account.address.lower(),
         "x25519_public_key": x_pub_b64,
         "ed25519_public_key": ed_pub_b64,
         "master_key_id": "test_mkid",
@@ -151,14 +151,14 @@ async def test_handle_auth_response_success(mocker, redis_client, test_account):
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
     data = {
-        "address": test_account.address,
+        "address": test_account.address.lower(),
         "signature": ed_sig_b64,
         "package": package,
     }
 
     await manager.ws_manager.handle_auth_response(sid, data)
 
-    mock_save.assert_awaited_once_with(sid, {"address": test_account.address})
+    mock_save.assert_awaited_once_with(sid, {"address": test_account.address.lower()})
     mock_emit.assert_any_await("auth_ok", room=sid)
     mock_disconnect.assert_not_called()
     assert await challenge_module.get_challenge(redis_client, sid) is None
@@ -182,7 +182,7 @@ async def test_handle_auth_response_rejects_checksum_address(mocker, redis_clien
     ed_pub = ed_priv.public_key()
     ed_pub_b64 = base64.b64encode(ed_pub.public_bytes_raw()).decode("ascii")
 
-    checksum_address = Web3.to_checksum_address(test_account.address)
+    checksum_address = Web3.to_checksum_address(test_account.address.lower())
     assert checksum_address != checksum_address.lower()
 
     x_pub_b64 = base64.b64encode(b"\x01" * 32).decode("ascii")

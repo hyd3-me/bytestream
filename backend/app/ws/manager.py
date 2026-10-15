@@ -99,6 +99,11 @@ class SocketIOManager:
             await self.sio.disconnect(sid)
             return
 
+        if address != address.lower():
+            logger.warning(f"Address is not lowercase in auth_response from sid {sid}")
+            await self.sio.disconnect(sid)
+            return
+
         if not security.verify_ed25519_signature(
             package["ed25519_public_key"],
             challenge_value.encode(),
