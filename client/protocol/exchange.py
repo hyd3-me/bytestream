@@ -47,6 +47,8 @@ def handle_key_exchange_request(message: dict, own_address: str) -> dict:
         return {}
     if sender_package["eth_address"] != message.get("sender_address"):
         return {}
+    if sender_package["eth_address"] != sender_package["eth_address"].lower():
+        return {}
 
     browser_packages.store_key_package(sender_package)
     own_package = tab_state.get_current_key_package(own_address)
