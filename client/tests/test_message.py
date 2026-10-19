@@ -104,13 +104,14 @@ def test_parse_message_returns_decrypted_content(messaging_ready):
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
+    plaintext = "Hello, Bob!"
 
-    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    outbound = message.build_message(alice, bob, room_id, plaintext)
 
     inbound = message.parse_message(bob, outbound)
 
     assert inbound is not None
     assert inbound["room_id"] == room_id
     assert inbound["type"] == "text"
-    assert inbound["content"] == "Hello, Bob!"
+    assert inbound["content"] == plaintext
     assert inbound["sender_address"] == alice
