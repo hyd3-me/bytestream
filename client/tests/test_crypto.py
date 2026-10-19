@@ -800,3 +800,12 @@ def test_handle_key_exchange_response_rejects_checksum_sender(
 def test_load_ed25519_public_key_exists():
     assert hasattr(crypto, "load_ed25519_public_key")
     assert callable(crypto.load_ed25519_public_key)
+
+
+def test_load_ed25519_public_key_roundtrip(ed25519_keypair_a):
+    _, e_pub = ed25519_keypair_a
+    encoded = base64.b64encode(e_pub.public_bytes_raw()).decode("ascii")
+
+    loaded = crypto.load_ed25519_public_key(encoded)
+
+    assert loaded.public_bytes_raw() == e_pub.public_bytes_raw()
