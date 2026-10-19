@@ -93,3 +93,8 @@ def test_build_message_produces_valid_encrypted_message(messaging_ready):
         )
         is True
     )
+
+
+def test_parse_message_exists():
+    assert hasattr(message, "parse_message")
+    assert callable(message.parse_message)
