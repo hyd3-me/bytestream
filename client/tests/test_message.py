@@ -4,6 +4,10 @@
 
 # --- Imports ---
 
+import base64
+from client import crypto
+from client.keystore.browser import secrets as keystore_secrets
+from client.keystore.memory import session
 from client.protocol import message
 
 
@@ -47,12 +51,6 @@ def test_build_message_returns_expected_fields(messaging_ready):
 
 
 def test_build_message_produces_valid_encrypted_message(messaging_ready):
-    import base64
-
-    from client import crypto
-    from client.keystore.browser import secrets as keystore_secrets
-    from client.keystore.memory import session
-
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
