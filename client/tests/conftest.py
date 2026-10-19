@@ -147,3 +147,32 @@ def signed_package_b(test_account_b, x25519_keypair_b, ed25519_keypair_b):
     address = utils.normalize_address(test_account_b.address)
     base = package_ops.build_key_package(address, x_pub, e_pub)
     return package_ops.sign_key_package(test_account_b, base)
+
+
+
+@pytest.fixture
+def messaging_ready(test_account, test_account_b):
+    from client.keystore import account
+    from client.protocol import exchange
+    from client.keystore.browser import secrets as browser_secrets
+
+    alice = utils.normalize_address(test_account.address)
+    bob = utils.normalize_address(test_account_b.address)
+
+    result_a = account.setup_new_account(alice, test_account)
+    result_b = account.setup_new_account(bob, test_account_b)
+
+    request = exchange.build_key_exchange_request(alice, bob)
+    response = exchange.handle_key_exchange_request(request, bob)
+    exchange.handle_key_exchange_response(response, alice)
+
+    browser_secrets.derive_and_store_secret(alice, bob)
+    browser_secrets.derive_and_store_secret(bob, alice)
+
+    return {
+        "alice": alice,
+        "bob": bob,
+        "alice_mkid": result_a["master_key_id"],
+        "bob_mkid": result_b["master_key_id"],
+        "room_id": utils.get_dm_room_id(alice, bob),
+    }
