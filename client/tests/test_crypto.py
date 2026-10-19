@@ -770,3 +770,28 @@ def test_handle_key_exchange_request_rejects_checksum_sender(
     )
 
     assert result == {}
+
+
+def test_handle_key_exchange_response_rejects_checksum_sender(
+    test_account, test_account_b, x25519_keypair_a, ed25519_keypair_a
+):
+    checksum_sender = Web3.to_checksum_address(test_account.address)
+    assert checksum_sender != checksum_sender.lower()
+
+    _, x_pub = x25519_keypair_a
+    _, e_pub = ed25519_keypair_a
+    base = package_ops.build_key_package(checksum_sender, x_pub, e_pub)
+    checksum_package = package_ops.sign_key_package(test_account, base)
+
+    response = {
+        "type": "key_exchange_response",
+        "request_id": "test",
+        "sender_address": checksum_sender,
+        "package": checksum_package,
+    }
+
+    result = keystore_exchange.handle_key_exchange_response(
+        response, test_account_b.address.lower()
+    )
+
+    assert result is None
