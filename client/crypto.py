@@ -141,3 +141,7 @@ def load_x25519_public_key(public_key_b64: str):
 def compute_master_key_id(x25519_public_key, ed25519_public_key) -> bytes:
     raw = x25519_public_key.public_bytes_raw() + ed25519_public_key.public_bytes_raw()
     return hashlib.sha256(raw).digest()
+
+
+def load_ed25519_public_key(public_key_b64: str):
+    pass
