@@ -62,3 +62,7 @@ def build_message(
         "master_key_id_pair": pair,
         "is_encrypted": True,
     }
+
+
+def parse_message(own_address: str, received: dict) -> dict | None:
+    pass
