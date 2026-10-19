@@ -67,7 +67,7 @@ def handle_key_exchange_response(response: dict, own_address: str) -> dict | Non
         return None
     if not package_ops.verify_key_package(package):
         return None
-    if package["eth_address"] != response.get("sender_address"):
+    if package["eth_address"] != response.get("sender_address").lower():
         return None
 
     browser_packages.store_key_package(package)
