@@ -144,4 +144,5 @@ def compute_master_key_id(x25519_public_key, ed25519_public_key) -> bytes:
 
 
 def load_ed25519_public_key(public_key_b64: str):
-    pass
+    raw = base64.b64decode(public_key_b64)
+    return ed25519.Ed25519PublicKey.from_public_bytes(raw)
