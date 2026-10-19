@@ -27,6 +27,8 @@ from client.keystore.browser import secrets as keystore_secrets
 from client.keystore.memory import session as keystore_session
 from client.keystore.tab import tab_keys as keystore_tab_keys
 from client.keystore.tab import tab_state as keystore_tab_state
+from client.keystore import account
+from client.protocol import exchange
 from client.protocol import package_ops
 
 env_path = project_root / ".env"
@@ -126,7 +128,6 @@ def _clear_crypto_state():
     keystore_tab_keys._master_keys_for_tab.clear()
     keystore_tab_state._active_address = None
     keystore_session._sessions.clear()
-    keystore_session._sessions.clear()
     yield
     keystore_browser_packages._packages.clear()
     keystore_secrets._secrets.clear()
@@ -147,7 +148,6 @@ def signed_package_b(test_account_b, x25519_keypair_b, ed25519_keypair_b):
     address = utils.normalize_address(test_account_b.address)
     base = package_ops.build_key_package(address, x_pub, e_pub)
     return package_ops.sign_key_package(test_account_b, base)
-
 
 
 @pytest.fixture
