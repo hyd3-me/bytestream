@@ -44,3 +44,54 @@ def test_build_message_returns_expected_fields(messaging_ready):
         "master_key_id_pair",
         "is_encrypted",
     }
+
+
+def test_build_message_produces_valid_encrypted_message(messaging_ready):
+    import base64
+
+    from client import crypto
+    from client.keystore.browser import secrets as keystore_secrets
+    from client.keystore.memory import session
+
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+
+    result = message.build_message(alice, bob, room_id, "Hello, Bob!")
+
+    assert result["is_encrypted"] is True
+    assert result["sender_address"] == alice
+    assert result["sender_master_key_id"] == messaging_ready["alice_mkid"]
+
+    expected_pair = keystore_secrets.build_master_key_id_pair(
+        messaging_ready["alice_mkid"], messaging_ready["bob_mkid"]
+    )
+    assert result["master_key_id_pair"] == expected_pair
+
+    secret = keystore_secrets.get_secret(expected_pair)
+    assert secret is not None
+
+    message_id_bytes = base64.b64decode(result["message_id"])
+    ciphertext = base64.b64decode(result["content"])
+    content_hash_bytes = base64.b64decode(result["content_hash"])
+    signature_bytes = base64.b64decode(result["signature"])
+
+    decrypted = crypto.decrypt_message(
+        secret["aes_key"], ciphertext, message_id_bytes[-12:]
+    )
+    assert decrypted == b"Hello, Bob!"
+
+    expected_hash = crypto.compute_content_hash(message_id_bytes, decrypted)
+    assert expected_hash == content_hash_bytes
+
+    payload = crypto.build_sign_payload(
+        alice, room_id, message_id_bytes, content_hash_bytes
+    )
+
+    alice_keys = session.get_session_keys(alice, messaging_ready["alice_mkid"])
+    assert (
+        crypto.verify_payload(
+            alice_keys["ed25519_public"], payload, signature_bytes
+        )
+        is True
+    )
