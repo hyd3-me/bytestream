@@ -795,3 +795,8 @@ def test_handle_key_exchange_response_rejects_checksum_sender(
     )
 
     assert result is None
+
+
+def test_load_ed25519_public_key_exists():
+    assert hasattr(crypto, "load_ed25519_public_key")
+    assert callable(crypto.load_ed25519_public_key)
