@@ -152,10 +152,6 @@ def signed_package_b(test_account_b, x25519_keypair_b, ed25519_keypair_b):
 
 @pytest.fixture
 def messaging_ready(test_account, test_account_b):
-    from client.keystore import account
-    from client.protocol import exchange
-    from client.keystore.browser import secrets as browser_secrets
-
     alice = utils.normalize_address(test_account.address)
     bob = utils.normalize_address(test_account_b.address)
 
@@ -166,8 +162,8 @@ def messaging_ready(test_account, test_account_b):
     response = exchange.handle_key_exchange_request(request, bob)
     exchange.handle_key_exchange_response(response, alice)
 
-    browser_secrets.derive_and_store_secret(alice, bob)
-    browser_secrets.derive_and_store_secret(bob, alice)
+    keystore_secrets.derive_and_store_secret(alice, bob)
+    keystore_secrets.derive_and_store_secret(bob, alice)
 
     return {
         "alice": alice,
