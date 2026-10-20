@@ -134,6 +134,17 @@ class SocketIOManager:
             await self.sio.disconnect(sid)
             return
 
+        room_id = data.get("room_id")
+        if not room_id:
+            return
+
+        async with db_manager.get_conn() as conn:
+            room = await crud.get_room(conn, room_id)
+            if not room:
+                return
+            if address not in (room["user1"], room["user2"]):
+                return
+
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
         session = await self.sio.get_session(sid)
