@@ -4,7 +4,10 @@
 
 # --- Imports ---
 
-from client.protocol import inbox
+import pytest
+
+from client.keystore.browser import packages as browser_packages
+from client.protocol import inbox, message
 
 
 # --- Tests ---
@@ -12,3 +15,34 @@ from client.protocol import inbox
 def test_handle_incoming_message_exists():
     assert hasattr(inbox, "handle_incoming_message")
     assert callable(inbox.handle_incoming_message)
+
+
+
+@pytest.mark.asyncio
+async def test_handle_incoming_message_fetches_missing_package(messaging_ready):
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+    alice_mkid = messaging_ready["alice_mkid"]
+
+    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+
+    alice_package = browser_packages.get_key_package_by_id(alice, alice_mkid)
+    assert alice_package is not None
+
+    browser_packages.clear_packages(alice)
+
+    async def fake_transport(request):
+        assert request["type"] == "key_exchange_request"
+        assert request["requested_master_key_id"] == alice_mkid
+        return {
+            "type": "key_exchange_response",
+            "request_id": request["request_id"],
+            "sender_address": alice,
+            "package": alice_package,
+        }
+
+    result = await inbox.handle_incoming_message(bob, outbound, fake_transport)
+
+    assert result["status"] == "ok"
+    assert result["content"] == "Hello, Bob!"
