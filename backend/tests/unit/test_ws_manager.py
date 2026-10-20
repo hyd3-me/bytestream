@@ -289,3 +289,8 @@ async def test_handle_join_room_user_not_participant_does_nothing(mocker):
     mock_get_room.assert_awaited_once()
     mock_enter_room.assert_not_called()
     mock_emit.assert_not_called()
+
+
+def test_handle_send_message_exists():
+    assert hasattr(manager.ws_manager, "handle_send_message")
+    assert callable(manager.ws_manager.handle_send_message)
