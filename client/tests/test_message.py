@@ -9,6 +9,7 @@ from client import crypto
 from client.keystore.browser import secrets as keystore_secrets
 from client.keystore.memory import session
 from client.protocol import message
+from client.keystore.browser import packages as browser_packages
 
 
 # --- Tests ---
@@ -115,3 +116,20 @@ def test_parse_message_returns_decrypted_content(messaging_ready):
     assert inbound["type"] == "text"
     assert inbound["content"] == plaintext
     assert inbound["sender_address"] == alice
+
+
+def test_parse_message_returns_need_package_when_package_missing(
+    messaging_ready,
+):
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+
+    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    browser_packages.clear_packages(alice)
+
+    result = message.parse_message(bob, outbound)
+
+    assert result["status"] == "need_package"
+    assert result["sender_address"] == alice
+    assert result["sender_mkid"] == messaging_ready["alice_mkid"]
