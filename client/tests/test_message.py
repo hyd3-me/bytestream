@@ -147,3 +147,17 @@ def test_parse_message_returns_invalid_for_bad_signature(messaging_ready):
 
     assert result["status"] == "invalid"
     assert result["reason"] == "bad_signature"
+
+
+def test_parse_message_returns_invalid_for_corrupted_ciphertext(messaging_ready):
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+
+    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    outbound["content"] = base64.b64encode(b"\x00" * 48).decode("ascii")
+
+    result = message.parse_message(bob, outbound)
+
+    assert result["status"] == "invalid"
+    assert result["reason"] == "decryption_failed"
