@@ -62,6 +62,10 @@ class SocketIOManager:
         async def auth_response(sid, data):
             await self.handle_auth_response(sid, data)
 
+        @self.sio.event
+        async def send_message(sid, data):
+            await self.handle_send_message(sid, data)
+
     async def handle_connect(self, sid, environ):
         redis = get_redis_pool()
         challenge_value = challenge.generate_challenge()
@@ -117,6 +121,9 @@ class SocketIOManager:
         await self.sio.save_session(sid, {"address": address})
         await self.sio.emit("auth_ok", room=sid)
         logger.info(f"Client {address} authenticated with sid {sid}")
+
+    async def handle_send_message(self, sid, data):
+        pass
 
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
