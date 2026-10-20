@@ -6,6 +6,8 @@
 
 import base64
 
+from cryptography.exceptions import InvalidTag
+
 import client.crypto as crypto
 import client.crypto_constants as constants
 from client.keystore.browser import packages as browser_packages
@@ -110,7 +112,12 @@ def parse_message(own_address: str, received: dict) -> dict:
             return {"status": "error", "reason": "cannot_derive_secret"}
 
     ciphertext = base64.b64decode(received["content"])
-    plaintext = crypto.decrypt_message(secret["aes_key"], ciphertext, message_id[-12:])
+    try:
+        plaintext = crypto.decrypt_message(
+            secret["aes_key"], ciphertext, message_id[-12:]
+        )
+    except InvalidTag:
+        return {"status": "invalid", "reason": "decryption_failed"}
 
     if crypto.compute_content_hash(message_id, plaintext) != content_hash:
         return {"status": "invalid", "reason": "bad_content_hash"}
