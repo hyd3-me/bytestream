@@ -95,7 +95,8 @@ async def auth_client_factory(live_server):
         _, x_pub = crypto.derive_x25519_keypair(master_key)
         ed_priv, ed_pub = crypto.derive_ed25519_keypair(master_key)
 
-        base_package = package_ops.build_key_package(signer.address, x_pub, ed_pub)
+        address = signer.address.lower()
+        base_package = package_ops.build_key_package(address, x_pub, ed_pub)
         signed_package = package_ops.sign_key_package(signer, base_package)
 
         sio = socketio.AsyncClient()
@@ -127,7 +128,7 @@ async def auth_client_factory(live_server):
         await sio.emit(
             "auth_response",
             {
-                "address": signer.address,
+                "address": address,
                 "signature": ed_sig_b64,
                 "package": signed_package,
             },

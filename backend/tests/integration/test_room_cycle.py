@@ -56,11 +56,11 @@ async def test_full_room_cycle(
             invitation_event.set()
 
         await sio_a.emit(
-            "create_room_request", {"target_address": test_account_b.address}
+            "create_room_request", {"target_address": test_account_b.address.lower()}
         )
         await asyncio.wait_for(invitation_event.wait(), timeout=5)
 
-        assert invitation_data["from"] == test_account.address
+        assert invitation_data["from"] == test_account.address.lower()
         request_id = invitation_data["request_id"]
 
         room_ready_a = asyncio.Event()
@@ -86,7 +86,7 @@ async def test_full_room_cycle(
 
         room_id = room_id_holder["room_id"]
         assert room_id == utils.get_dm_room_id(
-            test_account.address, test_account_b.address
+            test_account.address.lower(), test_account_b.address.lower()
         )
 
         joined_a = asyncio.Event()
@@ -107,8 +107,8 @@ async def test_full_room_cycle(
 
         room = await crud.get_room(async_db, room_id)
         assert room is not None
-        assert room["user1"] == test_account.address
-        assert room["user2"] == test_account_b.address
+        assert room["user1"] == test_account.address.lower()
+        assert room["user2"] == test_account_b.address.lower()
 
         request_key = redis_utils.get_room_request_key(request_id)
         assert await redis_client.exists(request_key) == 0
