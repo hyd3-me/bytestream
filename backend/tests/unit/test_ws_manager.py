@@ -319,3 +319,33 @@ async def test_handle_send_message_rejects_spoofed_sender(mocker):
 
     mock_emit.assert_not_called()
     mock_disconnect.assert_awaited_once_with(sid)
+
+
+@pytest.mark.asyncio
+async def test_handle_send_message_rejects_non_participant(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    room_id = "dm:0xbbb:0xccc"
+    data = {
+        "room_id": room_id,
+        "sender_address": address,
+        "type": "text",
+    }
+    room_record = {"id": room_id, "user1": "0xbbb", "user2": "0xccc"}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mocker.patch(
+        "app.core.database.db_manager.get_conn",
+        return_value=FakeAsyncContextManager(),
+    )
+    mock_get_room = mocker.patch("app.room.crud.get_room", return_value=room_record)
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_send_message(sid, data)
+
+    mock_get_room.assert_awaited_once()
+    mock_emit.assert_not_called()
+    mock_disconnect.assert_not_called()
