@@ -294,3 +294,28 @@ async def test_handle_join_room_user_not_participant_does_nothing(mocker):
 def test_handle_send_message_exists():
     assert hasattr(manager.ws_manager, "handle_send_message")
     assert callable(manager.ws_manager.handle_send_message)
+
+
+@pytest.mark.asyncio
+async def test_handle_send_message_rejects_spoofed_sender(mocker):
+    sid = "test_sid"
+    session_address = "0xaaa"
+    spoofed_address = "0xbbb"
+    data = {
+        "room_id": "dm:0xaaa:0xbbb",
+        "sender_address": spoofed_address,
+        "type": "text",
+    }
+
+    mocker.patch.object(
+        manager.ws_manager.sio,
+        "get_session",
+        return_value={"address": session_address},
+    )
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_send_message(sid, data)
+
+    mock_emit.assert_not_called()
+    mock_disconnect.assert_awaited_once_with(sid)
