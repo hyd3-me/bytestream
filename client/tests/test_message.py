@@ -175,3 +175,17 @@ def test_parse_message_returns_invalid_for_unsupported_type(messaging_ready):
 
     assert result["status"] == "invalid"
     assert result["reason"] == "unsupported_type"
+
+
+def test_parse_message_returns_invalid_for_missing_fields(messaging_ready):
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+
+    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    del outbound["sender_master_key_id"]
+
+    result = message.parse_message(bob, outbound)
+
+    assert result["status"] == "invalid"
+    assert result["reason"] == "missing_fields"
