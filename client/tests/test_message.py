@@ -161,3 +161,17 @@ def test_parse_message_returns_invalid_for_corrupted_ciphertext(messaging_ready)
 
     assert result["status"] == "invalid"
     assert result["reason"] == "decryption_failed"
+
+
+def test_parse_message_returns_invalid_for_unsupported_type(messaging_ready):
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+
+    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    outbound["type"] = "unknown_type"
+
+    result = message.parse_message(bob, outbound)
+
+    assert result["status"] == "invalid"
+    assert result["reason"] == "unsupported_type"
