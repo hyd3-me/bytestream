@@ -23,7 +23,9 @@ def ensure_peer_key_package(own_address: str, peer_address: str) -> dict | None:
     return None
 
 
-def build_key_exchange_request(own_address: str, peer_address: str) -> dict:
+def build_key_exchange_request(
+    own_address: str, peer_address: str, requested_master_key_id: str = "current"
+) -> dict:
     request_id = crypto.build_message_id(
         crypto.generate_timestamp(), crypto.generate_nonce()
     )
@@ -32,7 +34,7 @@ def build_key_exchange_request(own_address: str, peer_address: str) -> dict:
         "type": "key_exchange_request",
         "request_id": base64.b64encode(request_id).decode("ascii"),
         "sender_address": own_address,
-        "requested_master_key_id": "current",
+        "requested_master_key_id": requested_master_key_id,
         "sender_package": own_package,
     }
 
