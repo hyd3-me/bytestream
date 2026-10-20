@@ -70,6 +70,7 @@ def build_message(
 def parse_message(own_address: str, received: dict) -> dict:
     if received.get("type") not in constants.ALLOWED_MESSAGE_TYPES:
         return {"status": "invalid", "reason": "unsupported_type"}
+    # MVP: only encrypted messages are supported. Remove when plaintext is added.
     if not received.get("is_encrypted"):
         return {"status": "invalid", "reason": "not_encrypted"}
 
