@@ -123,7 +123,16 @@ class SocketIOManager:
         logger.info(f"Client {address} authenticated with sid {sid}")
 
     async def handle_send_message(self, sid, data):
-        pass
+        session = await self.sio.get_session(sid)
+        address = session.get("address")
+        if not address:
+            return
+
+        sender_address = data.get("sender_address")
+        if not sender_address or sender_address != address:
+            logger.warning(f"Spoofed sender_address from sid {sid}")
+            await self.sio.disconnect(sid)
+            return
 
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
