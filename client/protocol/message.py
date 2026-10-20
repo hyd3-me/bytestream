@@ -7,6 +7,7 @@
 import base64
 
 import client.crypto as crypto
+import client.crypto_constants as constants
 from client.keystore.browser import packages as browser_packages
 from client.keystore.browser import secrets as keystore_secrets
 from client.keystore.memory import session
@@ -64,21 +65,26 @@ def build_message(
     }
 
 
-def parse_message(own_address: str, received: dict) -> dict | None:
-    if received.get("type") != "text":
-        return None
+def parse_message(own_address: str, received: dict) -> dict:
+    if received.get("type") not in constants.ALLOWED_MESSAGE_TYPES:
+        return {"status": "invalid", "reason": "unsupported_type"}
     if not received.get("is_encrypted"):
-        return None
+        return {"status": "invalid", "reason": "not_encrypted"}
 
     sender_address = received.get("sender_address")
     sender_mkid = received.get("sender_master_key_id")
     pair = received.get("master_key_id_pair")
-    if not sender_address or not sender_mkid or not pair:
-        return None
+    room_id = received.get("room_id")
+    if not sender_address or not sender_mkid or not pair or not room_id:
+        return {"status": "invalid", "reason": "missing_fields"}
 
     peer_package = browser_packages.get_key_package_by_id(sender_address, sender_mkid)
     if peer_package is None:
-        return None
+        return {
+            "status": "need_package",
+            "sender_address": sender_address,
+            "sender_mkid": sender_mkid,
+        }
 
     ed25519_public = crypto.load_ed25519_public_key(peer_package["ed25519_public_key"])
 
@@ -86,24 +92,32 @@ def parse_message(own_address: str, received: dict) -> dict | None:
     content_hash = base64.b64decode(received["content_hash"])
     signature = base64.b64decode(received["signature"])
 
-    payload = crypto.build_sign_payload(
-        sender_address, received["room_id"], message_id, content_hash
-    )
+    payload = crypto.build_sign_payload(sender_address, room_id, message_id, content_hash)
     if not crypto.verify_payload(ed25519_public, payload, signature):
-        return None
+        return {"status": "invalid", "reason": "bad_signature"}
+
+    pair_parts = pair.split(":")
+    if sender_mkid not in pair_parts:
+        return {"status": "invalid", "reason": "sender_mkid_not_in_pair"}
+    own_mkid = pair_parts[0] if pair_parts[1] == sender_mkid else pair_parts[1]
 
     secret = keystore_secrets.get_secret(pair)
     if secret is None:
-        return None
+        secret = keystore_secrets.derive_and_store_secret(
+            own_address, sender_address, own_mkid=own_mkid, peer_mkid=sender_mkid
+        )
+        if secret is None:
+            return {"status": "error", "reason": "cannot_derive_secret"}
 
     ciphertext = base64.b64decode(received["content"])
     plaintext = crypto.decrypt_message(secret["aes_key"], ciphertext, message_id[-12:])
 
     if crypto.compute_content_hash(message_id, plaintext) != content_hash:
-        return None
+        return {"status": "invalid", "reason": "bad_content_hash"}
 
     return {
-        "room_id": received["room_id"],
+        "status": "ok",
+        "room_id": room_id,
         "type": received["type"],
         "content": plaintext.decode("utf-8"),
         "sender_address": sender_address,

@@ -14,3 +14,5 @@ ED25519_INFO = b"ed25519"
 FIXED_MESSAGE = "Bytestream v1: Generate messaging keys for this device."
 AES_SALT = b"bytestream_aes_salt_v1"
 AES_INFO = b"aes_gcm_key"
+
+ALLOWED_MESSAGE_TYPES = frozenset({"text"})
