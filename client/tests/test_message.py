@@ -110,7 +110,7 @@ def test_parse_message_returns_decrypted_content(messaging_ready):
 
     inbound = message.parse_message(bob, outbound)
 
-    assert inbound is not None
+    assert inbound["status"] == "ok"
     assert inbound["room_id"] == room_id
     assert inbound["type"] == "text"
     assert inbound["content"] == plaintext
