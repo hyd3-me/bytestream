@@ -133,3 +133,17 @@ def test_parse_message_returns_need_package_when_package_missing(
     assert result["status"] == "need_package"
     assert result["sender_address"] == alice
     assert result["sender_mkid"] == messaging_ready["alice_mkid"]
+
+
+def test_parse_message_returns_invalid_for_bad_signature(messaging_ready):
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+
+    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    outbound["signature"] = base64.b64encode(b"\x00" * 64).decode("ascii")
+
+    result = message.parse_message(bob, outbound)
+
+    assert result["status"] == "invalid"
+    assert result["reason"] == "bad_signature"
