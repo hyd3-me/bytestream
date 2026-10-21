@@ -349,3 +349,31 @@ async def test_handle_send_message_rejects_non_participant(mocker):
     mock_get_room.assert_awaited_once()
     mock_emit.assert_not_called()
     mock_disconnect.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_handle_send_message_broadcasts_to_room(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    room_id = "dm:0xaaa:0xbbb"
+    data = {
+        "room_id": room_id,
+        "sender_address": address,
+        "type": "text",
+        "content": "encrypted-content",
+    }
+    room_record = {"id": room_id, "user1": "0xaaa", "user2": "0xbbb"}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mocker.patch(
+        "app.core.database.db_manager.get_conn",
+        return_value=FakeAsyncContextManager(),
+    )
+    mocker.patch("app.room.crud.get_room", return_value=room_record)
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_send_message(sid, data)
+
+    mock_emit.assert_awaited_once_with("new_message", data, room=room_id)
