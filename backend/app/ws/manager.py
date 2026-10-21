@@ -145,6 +145,8 @@ class SocketIOManager:
             if address not in (room["user1"], room["user2"]):
                 return
 
+        await self.sio.emit("new_message", data, room=room_id)
+
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
         session = await self.sio.get_session(sid)
