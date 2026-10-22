@@ -207,15 +207,34 @@ def test_build_sign_payload_concatenates_fields_correctly():
     room_id = "dm:0xaaa:0xbbb"
     message_id = b"\x01" * 20
     content_hash = b"\x02" * 32
+    content_type = "text"
+    is_encrypted = True
 
     payload = crypto.build_sign_payload(
-        sender_address, room_id, message_id, content_hash
+        sender_address,
+        room_id,
+        message_id,
+        content_hash,
+        content_type,
+        is_encrypted,
     )
 
-    assert (
-        payload
-        == sender_address.encode() + room_id.encode() + message_id + content_hash
+    assert payload == (
+        sender_address.encode()
+        + room_id.encode()
+        + message_id
+        + content_hash
+        + content_type.encode()
+        + b"\x01"
     )
+
+
+def test_build_sign_payload_encodes_unencrypted_flag_as_zero():
+    payload = crypto.build_sign_payload(
+        "0xabc", "dm:0xaaa:0xbbb", b"\x01" * 20, b"\x02" * 32, "text", False
+    )
+
+    assert payload[-1:] == b"\x00"
 
 
 def test_sign_payload_exists():
