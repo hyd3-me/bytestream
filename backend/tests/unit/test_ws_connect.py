@@ -9,7 +9,6 @@ import pytest
 from app.auth import challenge
 from app.ws import manager
 
-
 # --- Tests ---
 
 
@@ -20,9 +19,7 @@ async def test_handle_connect_exists():
 
 
 @pytest.mark.asyncio
-async def test_handle_connect_stores_challenge_and_returns_true(
-    mocker, redis_client
-):
+async def test_handle_connect_stores_challenge_and_returns_true(mocker, redis_client):
     sid = "test_sid_123"
 
     mocker.patch.object(manager.ws_manager.sio, "emit")
@@ -84,12 +81,8 @@ async def test_handle_connect_schedules_timeout_task(mocker):
     sid = "test_sid_123"
 
     mocker.patch.object(manager.ws_manager.sio, "emit")
-    mocker.patch(
-        "app.auth.challenge.generate_challenge", return_value="test_challenge"
-    )
-    mocker.patch(
-        "app.auth.challenge.store_challenge", new_callable=mocker.AsyncMock
-    )
+    mocker.patch("app.auth.challenge.generate_challenge", return_value="test_challenge")
+    mocker.patch("app.auth.challenge.store_challenge", new_callable=mocker.AsyncMock)
 
     def consume_coroutine(coro, *args, **kwargs):
         coro.close()
@@ -165,7 +158,9 @@ async def test_handle_auth_response_success(mocker, redis_client, test_account):
 
 
 @pytest.mark.asyncio
-async def test_handle_auth_response_rejects_checksum_address(mocker, redis_client, test_account):
+async def test_handle_auth_response_rejects_checksum_address(
+    mocker, redis_client, test_account
+):
     import base64
     import json
 

@@ -56,9 +56,7 @@ def build_message(
     signature = crypto.sign_payload(own_keys["ed25519_private"], payload)
 
     if encrypted:
-        ciphertext = crypto.encrypt_message(
-            aes_key, content_bytes, message_id[-12:]
-        )
+        ciphertext = crypto.encrypt_message(aes_key, content_bytes, message_id[-12:])
         content_field = base64.b64encode(ciphertext).decode("ascii")
     else:
         content_field = content

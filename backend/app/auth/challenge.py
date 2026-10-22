@@ -34,6 +34,5 @@ async def delete_challenge(redis, sid: str) -> None:
     await redis.delete(key)
 
 
-
 def get_challenge_key(sid: str) -> str:
     return f"{settings.redis_key_prefix}challenge:{sid}"

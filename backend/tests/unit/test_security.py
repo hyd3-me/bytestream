@@ -19,7 +19,6 @@ def test_verify_ed25519_signature_exists():
     assert callable(security.verify_ed25519_signature)
 
 
-
 def test_verify_ed25519_signature_accepts_valid_signature():
     private_key = ed25519.Ed25519PrivateKey.generate()
     public_key = private_key.public_key()

@@ -9,13 +9,12 @@ import pytest
 from client.keystore.browser import packages as browser_packages
 from client.protocol import inbox, message
 
-
 # --- Tests ---
+
 
 def test_handle_incoming_message_exists():
     assert hasattr(inbox, "handle_incoming_message")
     assert callable(inbox.handle_incoming_message)
-
 
 
 @pytest.mark.asyncio

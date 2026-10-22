@@ -11,13 +11,12 @@ from client.keystore.memory import session
 from client.protocol import message
 from client.keystore.browser import packages as browser_packages
 
-
 # --- Tests ---
+
 
 def test_build_message_exists():
     assert hasattr(message, "build_message")
     assert callable(message.build_message)
-
 
 
 def test_messaging_ready_provides_ready_state(messaging_ready):
@@ -94,9 +93,7 @@ def test_build_message_produces_valid_encrypted_message(messaging_ready):
 
     alice_keys = session.get_session_keys(alice, messaging_ready["alice_mkid"])
     assert (
-        crypto.verify_payload(
-            alice_keys["ed25519_public"], payload, signature_bytes
-        )
+        crypto.verify_payload(alice_keys["ed25519_public"], payload, signature_bytes)
         is True
     )
 

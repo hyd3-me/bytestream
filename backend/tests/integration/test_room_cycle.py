@@ -10,7 +10,6 @@ import pytest
 
 from app.room import crud, redis_utils, utils
 
-
 # --- Tests ---
 
 

@@ -16,6 +16,7 @@ settings = get_settings()
 
 # --- Tests ---
 
+
 def test_generate_challenge_exists():
     assert hasattr(challenge, "generate_challenge")
     assert callable(challenge.generate_challenge)
@@ -55,7 +56,6 @@ def test_get_challenge_key_returns_prefixed_key():
     key = challenge.get_challenge_key(sid)
 
     assert key == f"{settings.redis_key_prefix}challenge:{sid}"
-
 
 
 @pytest.mark.asyncio

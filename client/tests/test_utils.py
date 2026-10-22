@@ -8,8 +8,8 @@ import pytest
 
 from client import utils
 
-
 # --- Tests ---
+
 
 def test_get_dm_room_id_exists():
     assert hasattr(utils, "get_dm_room_id")

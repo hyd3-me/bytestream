@@ -14,7 +14,6 @@ from client.keystore import account
 from client.keystore.browser import secrets as browser_secrets
 from client.protocol import exchange, message
 
-
 # --- Tests ---
 
 
