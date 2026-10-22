@@ -211,8 +211,9 @@ Fields:
 
 - `room_id`: room identifier.
 - `type`: content type (text, file, webrtc_offer, webrtc_answer, webrtc_ice).
-- `content`: plaintext (UTF-8) if not encrypted, base64 ciphertext if
-  encrypted.
+- `content`: plaintext (UTF-8) if `is_encrypted` is false, base64
+  ciphertext if true. Both modes are supported. Encryption is the
+  default but optional; the choice is up to the sender.
 - `message_id`: base64 of timestamp_ms(8) || nonce(12).
 - `content_hash`: base64 of SHA-256(message_id || content).
 - `signature`: base64 Ed25519 signature over the signing payload.
@@ -229,9 +230,13 @@ Binary concatenation, in order:
 2. room_id (UTF-8)
 3. message_id (20 bytes)
 4. content_hash (32 bytes)
+5. type (UTF-8)
+6. is_encrypted (1 byte: 0x00 or 0x01)
 
-This binds the message to the sender, room, and exact content,
-preventing replay or content tampering.
+This binds the message to the sender, room, exact content, content
+type, and encryption flag. Changing any of these fields invalidates the
+signature, preventing downgrade attacks (e.g., flipping is_encrypted
+from true to false).
 
 ## 12. Encryption
 
@@ -250,9 +255,56 @@ preventing replay or content tampering.
    membership in room_id.
 4. Server routes new_message to all participants of the room.
 5. Recipients verify the signature, locate or derive the shared secret,
-   decrypt, and validate content_hash.
+   decrypt if needed, and validate content_hash.
 
-## 14. Authentication (Planned)
+### 13.1 Server Timestamp (Not in MVP)
+
+When a message is routed through the server, the server may add a
+`server_timestamp` field to `new_message`. Clients use it as an
+authoritative time reference for ordering and clock alignment. In
+peer-to-peer mode there is no server, so no server timestamp is
+available and clients fall back to the sender's `message_id` timestamp.
+
+This field is **not implemented in MVP**. Client-side clock alignment
+and server timestamp verification are planned for a future version.
+
+## 14. Connection Prerequisites
+
+The client must complete one of the following before opening a WebSocket
+connection to the server:
+
+1. **First setup** (`setup_new_account`) — derive master key from wallet
+   signature, create key package.
+2. **Unlock existing account** (`unlock_account`) — decrypt stored master
+   key using PIN or device_key.
+3. **Recover master key** (`recover_master_key`) — on a new device,
+   re-derive the master key from the wallet signature and verify that the
+   resulting master_key_id matches the expected one.
+
+Without an unlocked session, the client cannot sign the auth_challenge
+and therefore cannot authenticate. Consequently, no messages can be
+received. This is an invariant of the protocol, not an edge case.
+
+Recovery never modifies `active_address` or `current_master_key_id`. It
+only restores the missing key material.
+
+## 15. Resilience
+
+The client is designed to tolerate failures without crashing:
+
+- `parse_message` returns a status (`ok`, `need_package`, `invalid`,
+  `error`) instead of raising exceptions.
+- A corrupted ciphertext (AES-GCM `InvalidTag`) yields
+  `invalid / decryption_failed`, not an exception.
+- If the sender's package is missing, the client returns `need_package`
+  and an orchestration layer fetches it via key exchange, then retries
+  parsing once. No unbounded retry loops.
+- A missing session is treated as an invariant violation and yields
+  `error`, not an inline recovery attempt.
+- Network operations use timeouts; reconnection and retry policies are
+  the transport layer's responsibility.
+
+## 16. Authentication (Planned)
 
 Instead of JWT, the client authenticates over the WebSocket connection:
 
@@ -264,7 +316,7 @@ Instead of JWT, the client authenticates over the WebSocket connection:
    signature of the challenge. On success, the connection is associated
    with the address.
 
-## 15. Security Considerations
+## 17. Security Considerations
 
 - Replay protection: unique message_id per message; clients may cache
   seen IDs.
