@@ -82,10 +82,6 @@ def build_message(
 def parse_message(own_address: str, received: dict) -> dict:
     if received.get("type") not in constants.ALLOWED_MESSAGE_TYPES:
         return {"status": "invalid", "reason": "unsupported_type"}
-    # MVP: only encrypted messages are supported. Remove when plaintext is added.
-    if not received.get("is_encrypted"):
-        return {"status": "invalid", "reason": "not_encrypted"}
-
     sender_address = received.get("sender_address")
     sender_mkid = received.get("sender_master_key_id")
     pair = received.get("master_key_id_pair")
@@ -121,23 +117,26 @@ def parse_message(own_address: str, received: dict) -> dict:
     pair_parts = pair.split(":")
     if sender_mkid not in pair_parts:
         return {"status": "invalid", "reason": "sender_mkid_not_in_pair"}
-    own_mkid = pair_parts[0] if pair_parts[1] == sender_mkid else pair_parts[1]
 
-    secret = keystore_secrets.get_secret(pair)
-    if secret is None:
-        secret = keystore_secrets.derive_and_store_secret(
-            own_address, sender_address, own_mkid=own_mkid, peer_mkid=sender_mkid
-        )
+    if received["is_encrypted"]:
+        own_mkid = pair_parts[0] if pair_parts[1] == sender_mkid else pair_parts[1]
+        secret = keystore_secrets.get_secret(pair)
         if secret is None:
-            return {"status": "error", "reason": "cannot_derive_secret"}
+            secret = keystore_secrets.derive_and_store_secret(
+                own_address, sender_address, own_mkid=own_mkid, peer_mkid=sender_mkid
+            )
+            if secret is None:
+                return {"status": "error", "reason": "cannot_derive_secret"}
 
-    ciphertext = base64.b64decode(received["content"])
-    try:
-        plaintext = crypto.decrypt_message(
-            secret["aes_key"], ciphertext, message_id[-12:]
-        )
-    except InvalidTag:
-        return {"status": "invalid", "reason": "decryption_failed"}
+        ciphertext = base64.b64decode(received["content"])
+        try:
+            plaintext = crypto.decrypt_message(
+                secret["aes_key"], ciphertext, message_id[-12:]
+            )
+        except InvalidTag:
+            return {"status": "invalid", "reason": "decryption_failed"}
+    else:
+        plaintext = received["content"].encode("utf-8")
 
     if crypto.compute_content_hash(message_id, plaintext) != content_hash:
         return {"status": "invalid", "reason": "bad_content_hash"}
