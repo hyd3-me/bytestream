@@ -5,6 +5,7 @@
 # --- Imports ---
 
 import asyncio
+import base64
 
 import pytest
 
@@ -108,6 +109,9 @@ async def test_full_message_cycle_over_websocket(
         outbound = message.build_message(alice, bob, room_id, plaintext)
         assert outbound["is_encrypted"] is True
         assert outbound["sender_address"] == alice
+
+        ciphertext_bytes = base64.b64decode(outbound["content"])
+        assert ciphertext_bytes != plaintext.encode("utf-8")
 
         received_by_b = asyncio.Event()
         received_payload = {}
