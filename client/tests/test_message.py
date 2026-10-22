@@ -205,3 +205,17 @@ def test_parse_message_returns_invalid_when_sender_mkid_not_in_pair(
 
     assert result["status"] == "invalid"
     assert result["reason"] == "sender_mkid_not_in_pair"
+
+
+def test_build_message_supports_unencrypted_content(messaging_ready):
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+    plaintext = "Hello, Bob!"
+
+    result = message.build_message(alice, bob, room_id, plaintext, encrypted=False)
+
+    assert result["is_encrypted"] is False
+    assert result["content"] == plaintext
+    assert result["sender_address"] == alice
+    assert result["sender_master_key_id"] == messaging_ready["alice_mkid"]
