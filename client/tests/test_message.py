@@ -224,3 +224,19 @@ def test_build_message_supports_unencrypted_content(messaging_ready):
     assert result["content"] == plaintext
     assert result["sender_address"] == alice
     assert result["sender_master_key_id"] == messaging_ready["alice_mkid"]
+
+
+def test_parse_message_returns_ok_for_unencrypted(messaging_ready):
+    alice = messaging_ready["alice"]
+    bob = messaging_ready["bob"]
+    room_id = messaging_ready["room_id"]
+    plaintext = "Hello, Bob!"
+
+    outbound = message.build_message(alice, bob, room_id, plaintext, encrypted=False)
+    assert outbound["is_encrypted"] is False
+
+    inbound = message.parse_message(bob, outbound)
+
+    assert inbound["status"] == "ok"
+    assert inbound["content"] == plaintext
+    assert inbound["sender_address"] == alice
