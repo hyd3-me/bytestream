@@ -100,6 +100,8 @@ def build_sign_payload(
     room_id: str,
     message_id: bytes,
     content_hash: bytes,
+    content_type: str,
+    is_encrypted: bool,
 ) -> bytes:
     return b"".join(
         [
@@ -107,6 +109,8 @@ def build_sign_payload(
             room_id.encode(),
             message_id,
             content_hash,
+            content_type.encode(),
+            b"\x01" if is_encrypted else b"\x00",
         ]
     )
 

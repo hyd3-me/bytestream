@@ -46,7 +46,12 @@ def build_message(
     content_hash = crypto.compute_content_hash(message_id, content_bytes)
 
     payload = crypto.build_sign_payload(
-        own_address, room_id, message_id, content_hash
+        own_address,
+        room_id,
+        message_id,
+        content_hash,
+        content_type,
+        encrypted,
     )
     signature = crypto.sign_payload(own_keys["ed25519_private"], payload)
 
@@ -102,7 +107,14 @@ def parse_message(own_address: str, received: dict) -> dict:
     content_hash = base64.b64decode(received["content_hash"])
     signature = base64.b64decode(received["signature"])
 
-    payload = crypto.build_sign_payload(sender_address, room_id, message_id, content_hash)
+    payload = crypto.build_sign_payload(
+        sender_address,
+        room_id,
+        message_id,
+        content_hash,
+        received["type"],
+        received["is_encrypted"],
+    )
     if not crypto.verify_payload(ed25519_public, payload, signature):
         return {"status": "invalid", "reason": "bad_signature"}
 

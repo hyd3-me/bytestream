@@ -84,7 +84,12 @@ def test_build_message_produces_valid_encrypted_message(messaging_ready):
     assert expected_hash == content_hash_bytes
 
     payload = crypto.build_sign_payload(
-        alice, room_id, message_id_bytes, content_hash_bytes
+        alice,
+        room_id,
+        message_id_bytes,
+        content_hash_bytes,
+        result["type"],
+        result["is_encrypted"],
     )
 
     alice_keys = session.get_session_keys(alice, messaging_ready["alice_mkid"])

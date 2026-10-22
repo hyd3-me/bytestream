@@ -288,7 +288,12 @@ def test_full_sign_verify_payload_cycle(ed25519_keypair):
     content_hash = crypto.compute_content_hash(message_id, content)
 
     payload = crypto.build_sign_payload(
-        sender_address, room_id, message_id, content_hash
+        sender_address,
+        room_id,
+        message_id,
+        content_hash,
+        "text",
+        True,
     )
     signature = crypto.sign_payload(private_key, payload)
 
