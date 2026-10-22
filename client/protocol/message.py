@@ -24,6 +24,7 @@ def build_message(
     room_id: str,
     content: str,
     content_type: str = "text",
+    encrypted: bool = True,
 ) -> dict:
     secret = keystore_secrets.derive_and_store_secret(own_address, peer_address)
     if secret is None:
@@ -49,21 +50,27 @@ def build_message(
     )
     signature = crypto.sign_payload(own_keys["ed25519_private"], payload)
 
-    ciphertext = crypto.encrypt_message(aes_key, content_bytes, message_id[-12:])
+    if encrypted:
+        ciphertext = crypto.encrypt_message(
+            aes_key, content_bytes, message_id[-12:]
+        )
+        content_field = base64.b64encode(ciphertext).decode("ascii")
+    else:
+        content_field = content
 
     pair = keystore_secrets.build_master_key_id_pair(own_mkid, peer_mkid)
 
     return {
         "room_id": room_id,
         "type": content_type,
-        "content": base64.b64encode(ciphertext).decode("ascii"),
+        "content": content_field,
         "message_id": base64.b64encode(message_id).decode("ascii"),
         "content_hash": base64.b64encode(content_hash).decode("ascii"),
         "signature": base64.b64encode(signature).decode("ascii"),
         "sender_address": own_address,
         "sender_master_key_id": own_mkid,
         "master_key_id_pair": pair,
-        "is_encrypted": True,
+        "is_encrypted": encrypted,
     }
 
 
