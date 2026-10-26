@@ -377,3 +377,9 @@ async def test_handle_send_message_broadcasts_to_room(mocker):
     await manager.ws_manager.handle_send_message(sid, data)
 
     mock_emit.assert_awaited_once_with("new_message", data, room=room_id)
+
+
+
+def test_handle_key_exchange_request_exists():
+    assert hasattr(manager.ws_manager, "handle_key_exchange_request")
+    assert callable(manager.ws_manager.handle_key_exchange_request)
