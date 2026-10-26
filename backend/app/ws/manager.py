@@ -66,6 +66,14 @@ class SocketIOManager:
         async def send_message(sid, data):
             await self.handle_send_message(sid, data)
 
+        @self.sio.event
+        async def key_exchange_request(sid, data):
+            await self.handle_key_exchange_request(sid, data)
+
+        @self.sio.event
+        async def key_exchange_response(sid, data):
+            await self.handle_key_exchange_response(sid, data)
+
     async def handle_connect(self, sid, environ):
         redis = get_redis_pool()
         challenge_value = challenge.generate_challenge()
@@ -146,6 +154,12 @@ class SocketIOManager:
                 return
 
         await self.sio.emit("new_message", data, room=room_id)
+
+    async def handle_key_exchange_request(self, sid, data):
+        pass
+
+    async def handle_key_exchange_response(self, sid, data):
+        pass
 
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
