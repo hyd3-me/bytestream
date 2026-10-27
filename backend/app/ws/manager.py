@@ -193,6 +193,14 @@ class SocketIOManager:
             await self.sio.disconnect(sid)
             return
 
+        room_id = data.get("room_id")
+        if not room_id:
+            logger.warning(
+                f"Missing room_id in key_exchange_request from sid {sid}"
+            )
+            await self._emit_error(sid, "key_exchange_request", "invalid_request")
+            return
+
     async def handle_key_exchange_response(self, sid, data):
         pass
 
