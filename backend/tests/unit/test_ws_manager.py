@@ -773,3 +773,19 @@ async def test_handle_key_exchange_request_broadcasts_to_room(mocker):
     mock_emit.assert_awaited_once_with(
         "key_exchange_request", data, room=room_id
     )
+
+
+
+@pytest.mark.asyncio
+async def test_handle_key_exchange_response_disconnects_without_session(mocker):
+    sid = "test_sid"
+    data = {"room_id": "dm:0xaaa:0xbbb"}
+
+    mocker.patch.object(manager.ws_manager.sio, "get_session", return_value={})
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_key_exchange_response(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_emit.assert_not_called()
