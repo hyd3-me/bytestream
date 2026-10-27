@@ -174,7 +174,12 @@ class SocketIOManager:
         await self.sio.emit("new_message", data, room=room_id)
 
     async def handle_key_exchange_request(self, sid, data):
-        pass
+        session = await self.sio.get_session(sid)
+        address = session.get("address") if session else None
+        if not address:
+            logger.warning(f"Unauthenticated key_exchange_request from sid {sid}")
+            await self.sio.disconnect(sid)
+            return
 
     async def handle_key_exchange_response(self, sid, data):
         pass
