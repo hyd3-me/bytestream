@@ -643,3 +643,29 @@ async def test_handle_key_exchange_request_rejects_missing_room_id(mocker):
         room=sid,
     )
     mock_disconnect.assert_not_called()
+
+
+
+@pytest.mark.asyncio
+async def test_handle_key_exchange_request_rejects_missing_sender_package(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {
+        "sender_address": address,
+        "room_id": "dm:0xaaa:0xbbb",
+    }
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_key_exchange_request(sid, data)
+
+    mock_emit.assert_awaited_once_with(
+        "error",
+        {"event": "key_exchange_request", "reason": "invalid_request"},
+        room=sid,
+    )
+    mock_disconnect.assert_not_called()
