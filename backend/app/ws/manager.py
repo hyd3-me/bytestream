@@ -246,6 +246,14 @@ class SocketIOManager:
             await self.sio.disconnect(sid)
             return
 
+        room_id = data.get("room_id")
+        if not room_id:
+            logger.warning(
+                f"Missing room_id in key_exchange_response from sid {sid}"
+            )
+            await self._emit_error(sid, "key_exchange_response", "invalid_request")
+            return
+
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
         session = await self.sio.get_session(sid)
