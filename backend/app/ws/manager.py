@@ -294,6 +294,8 @@ class SocketIOManager:
 
         room_id = data.get("room_id")
         if not room_id:
+            logger.warning(f"Missing room_id in join_room from sid {sid}")
+            await self._emit_error(sid, "join_room", "invalid_request")
             return
 
         async with db_manager.get_conn() as conn:
