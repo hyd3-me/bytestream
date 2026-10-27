@@ -132,8 +132,10 @@ class SocketIOManager:
 
     async def handle_send_message(self, sid, data):
         session = await self.sio.get_session(sid)
-        address = session.get("address")
+        address = session.get("address") if session else None
         if not address:
+            logger.warning(f"Unauthenticated send_message from sid {sid}")
+            await self.sio.disconnect(sid)
             return
 
         sender_address = data.get("sender_address")
