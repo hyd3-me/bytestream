@@ -254,6 +254,14 @@ class SocketIOManager:
             await self._emit_error(sid, "key_exchange_response", "invalid_request")
             return
 
+        package = data.get("package")
+        if not package:
+            logger.warning(
+                f"Missing package in key_exchange_response from sid {sid}"
+            )
+            await self._emit_error(sid, "key_exchange_response", "invalid_request")
+            return
+
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
         session = await self.sio.get_session(sid)
