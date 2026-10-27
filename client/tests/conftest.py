@@ -158,7 +158,8 @@ def messaging_ready(test_account, test_account_b):
     result_a = account.setup_new_account(alice, test_account)
     result_b = account.setup_new_account(bob, test_account_b)
 
-    request = exchange.build_key_exchange_request(alice, bob)
+    room_id = utils.get_dm_room_id(alice, bob)
+    request = exchange.build_key_exchange_request(alice, bob, room_id)
     response = exchange.handle_key_exchange_request(request, bob)
     exchange.handle_key_exchange_response(response, alice)
 

@@ -7,7 +7,7 @@
 import secrets
 from web3 import Web3
 
-from client import crypto
+from client import crypto, utils
 from client.keystore import account, at_rest
 from client.protocol import exchange
 from client.keystore.browser import (
@@ -170,7 +170,8 @@ def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b)
     assert result_a["status"] == "ok"
     assert result_b["status"] == "ok"
 
-    request = exchange.build_key_exchange_request(alice, bob)
+    room_id = utils.get_dm_room_id(alice, bob)
+    request = exchange.build_key_exchange_request(alice, bob, room_id)
     response = exchange.handle_key_exchange_request(request, bob)
     exchange.handle_key_exchange_response(response, alice)
 
@@ -197,7 +198,8 @@ def test_shared_secret_between_two_users(test_account, test_account_b):
     alice_mkid = result_a["master_key_id"]
     bob_mkid = result_b["master_key_id"]
 
-    request = exchange.build_key_exchange_request(alice, bob)
+    room_id = utils.get_dm_room_id(alice, bob)
+    request = exchange.build_key_exchange_request(alice, bob, room_id)
     response = exchange.handle_key_exchange_request(request, bob)
     exchange.handle_key_exchange_response(response, alice)
 

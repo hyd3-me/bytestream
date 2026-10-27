@@ -14,6 +14,7 @@ async def handle_incoming_message(own_address: str, received: dict, transport) -
         request = exchange.build_key_exchange_request(
             own_address,
             result["sender_address"],
+            received["room_id"],
             requested_master_key_id=result["sender_mkid"],
         )
         response = await transport(request)
