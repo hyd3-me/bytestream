@@ -486,3 +486,19 @@ async def test_handle_send_message_returns_internal_error_on_db_failure(mocker):
         room=sid,
     )
     mock_disconnect.assert_not_called()
+
+
+
+@pytest.mark.asyncio
+async def test_handle_join_room_disconnects_without_session(mocker):
+    sid = "test_sid"
+    data = {"room_id": "dm:0xaaa:0xbbb"}
+
+    mocker.patch.object(manager.ws_manager.sio, "get_session", return_value={})
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_join_room(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_emit.assert_not_called()
