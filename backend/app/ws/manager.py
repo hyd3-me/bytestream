@@ -154,16 +154,22 @@ class SocketIOManager:
             await self._emit_error(sid, "send_message", "invalid_request")
             return
 
-        async with db_manager.get_conn() as conn:
-            room = await crud.get_room(conn, room_id)
-            if not room:
-                logger.info(f"Room not found: {room_id}")
-                await self._emit_error(sid, "send_message", "not_allowed")
-                return
-            if address not in (room["user1"], room["user2"]):
-                logger.info(f"Non-participant send attempt: {address} / {room_id}")
-                await self._emit_error(sid, "send_message", "not_allowed")
-                return
+        try:
+            async with db_manager.get_conn() as conn:
+                room = await crud.get_room(conn, room_id)
+        except Exception as e:
+            logger.exception(f"DB error in send_message from sid {sid}: {e}")
+            await self._emit_error(sid, "send_message", "internal_error")
+            return
+
+        if not room:
+            logger.info(f"Room not found: {room_id}")
+            await self._emit_error(sid, "send_message", "not_allowed")
+            return
+        if address not in (room["user1"], room["user2"]):
+            logger.info(f"Non-participant send attempt: {address} / {room_id}")
+            await self._emit_error(sid, "send_message", "not_allowed")
+            return
 
         await self.sio.emit("new_message", data, room=room_id)
 
