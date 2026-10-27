@@ -298,13 +298,19 @@ class SocketIOManager:
             await self._emit_error(sid, "join_room", "invalid_request")
             return
 
-        async with db_manager.get_conn() as conn:
-            room = await crud.get_room(conn, room_id)
-            if not room:
-                return
+        try:
+            async with db_manager.get_conn() as conn:
+                room = await crud.get_room(conn, room_id)
+        except Exception as e:
+            logger.exception(f"DB error in join_room from sid {sid}: {e}")
+            await self._emit_error(sid, "join_room", "internal_error")
+            return
 
-            if address not in (room["user1"], room["user2"]):
-                return
+        if not room:
+            return
+
+        if address not in (room["user1"], room["user2"]):
+            return
 
         await self.sio.enter_room(sid, room_id)
         await self.sio.emit("joined_room", {"room_id": room_id}, room=sid)
