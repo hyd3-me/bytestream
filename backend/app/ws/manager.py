@@ -234,6 +234,18 @@ class SocketIOManager:
             await self.sio.disconnect(sid)
             return
 
+        sender_address = data.get("sender_address")
+        if not sender_address:
+            logger.warning(
+                f"Missing sender_address in key_exchange_response from sid {sid}"
+            )
+            await self._emit_error(sid, "key_exchange_response", "invalid_request")
+            return
+        if sender_address != address:
+            logger.warning(f"Spoofed sender_address from sid {sid}")
+            await self.sio.disconnect(sid)
+            return
+
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
         session = await self.sio.get_session(sid)
