@@ -262,6 +262,21 @@ class SocketIOManager:
             await self._emit_error(sid, "key_exchange_response", "invalid_request")
             return
 
+        try:
+            async with db_manager.get_conn() as conn:
+                room = await crud.get_room(conn, room_id)
+        except Exception as e:
+            logger.exception(
+                f"DB error in key_exchange_response from sid {sid}: {e}"
+            )
+            await self._emit_error(sid, "key_exchange_response", "internal_error")
+            return
+
+        if not room or address not in (room["user1"], room["user2"]):
+            logger.info(f"Key exchange denied for {address} / {room_id}")
+            await self._emit_error(sid, "key_exchange_response", "not_allowed")
+            return
+
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
         session = await self.sio.get_session(sid)
