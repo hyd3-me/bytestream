@@ -277,6 +277,8 @@ class SocketIOManager:
             await self._emit_error(sid, "key_exchange_response", "not_allowed")
             return
 
+        await self.sio.emit("key_exchange_response", data, room=room_id)
+
     async def _disconnect_if_not_authenticated(self, sid, timeout: int) -> None:
         await asyncio.sleep(timeout)
         session = await self.sio.get_session(sid)
