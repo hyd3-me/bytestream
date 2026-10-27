@@ -224,6 +224,8 @@ class SocketIOManager:
             await self._emit_error(sid, "key_exchange_request", "not_allowed")
             return
 
+        await self.sio.emit("key_exchange_request", data, room=room_id)
+
     async def handle_key_exchange_response(self, sid, data):
         pass
 
