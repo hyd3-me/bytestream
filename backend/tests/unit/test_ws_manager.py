@@ -525,3 +525,34 @@ async def test_handle_join_room_rejects_missing_room_id(mocker):
         room=sid,
     )
     mock_disconnect.assert_not_called()
+
+
+
+@pytest.mark.asyncio
+async def test_handle_join_room_returns_internal_error_on_db_failure(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {"room_id": "dm:0xaaa:0xbbb"}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mocker.patch(
+        "app.core.database.db_manager.get_conn",
+        return_value=FakeAsyncContextManager(),
+    )
+    mocker.patch(
+        "app.room.crud.get_room",
+        side_effect=Exception("db down"),
+    )
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_join_room(sid, data)
+
+    mock_emit.assert_awaited_once_with(
+        "error",
+        {"event": "join_room", "reason": "internal_error"},
+        room=sid,
+    )
+    mock_disconnect.assert_not_called()
