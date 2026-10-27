@@ -543,19 +543,25 @@ def test_build_key_exchange_request_returns_message_with_own_package(
         test_account.address.lower(), signed_package["master_key_id"]
     )
 
+    room_id = "dm:0xaaa:0xbbb"
+
     message = keystore_exchange.build_key_exchange_request(
-        test_account.address.lower(), test_account_b.address.lower()
+        test_account.address.lower(),
+        test_account_b.address.lower(),
+        room_id,
     )
 
     assert set(message.keys()) == {
         "type",
         "request_id",
         "sender_address",
+        "room_id",
         "requested_master_key_id",
         "sender_package",
     }
     assert message["type"] == "key_exchange_request"
     assert message["sender_address"] == test_account.address.lower()
+    assert message["room_id"] == room_id
     assert message["requested_master_key_id"] == "current"
     assert message["request_id"]
     assert message["sender_package"] == signed_package
