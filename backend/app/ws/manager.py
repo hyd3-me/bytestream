@@ -144,13 +144,19 @@ class SocketIOManager:
 
         room_id = data.get("room_id")
         if not room_id:
+            logger.warning(f"Missing room_id in send_message from sid {sid}")
+            await self._emit_error(sid, "send_message", "invalid_request")
             return
 
         async with db_manager.get_conn() as conn:
             room = await crud.get_room(conn, room_id)
             if not room:
+                logger.info(f"Room not found: {room_id}")
+                await self._emit_error(sid, "send_message", "not_allowed")
                 return
             if address not in (room["user1"], room["user2"]):
+                logger.info(f"Non-participant send attempt: {address} / {room_id}")
+                await self._emit_error(sid, "send_message", "not_allowed")
                 return
 
         await self.sio.emit("new_message", data, room=room_id)
@@ -172,6 +178,11 @@ class SocketIOManager:
         session = await self.sio.get_session(sid)
         address = session.get("address") if session else None
         logger.info(f"Client {address} disconnected (sid {sid})")
+
+    async def _emit_error(self, sid, event: str, reason: str) -> None:
+        await self.sio.emit(
+            "error", {"event": event, "reason": reason}, room=sid
+        )
 
     async def handle_init_session(self, sid: str):
         """Handle client initialization: join personal room and send confirmation."""
