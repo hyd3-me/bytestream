@@ -595,3 +595,28 @@ async def test_handle_key_exchange_request_rejects_missing_sender_address(mocker
         room=sid,
     )
     mock_disconnect.assert_not_called()
+
+
+
+@pytest.mark.asyncio
+async def test_handle_key_exchange_request_rejects_spoofed_sender(mocker):
+    sid = "test_sid"
+    session_address = "0xaaa"
+    spoofed_address = "0xbbb"
+    data = {
+        "sender_address": spoofed_address,
+        "room_id": "dm:0xaaa:0xccc",
+    }
+
+    mocker.patch.object(
+        manager.ws_manager.sio,
+        "get_session",
+        return_value={"address": session_address},
+    )
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_key_exchange_request(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_emit.assert_not_called()
