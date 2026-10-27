@@ -740,3 +740,36 @@ async def test_handle_key_exchange_request_returns_internal_error_on_db_failure(
         room=sid,
     )
     mock_disconnect.assert_not_called()
+
+
+
+@pytest.mark.asyncio
+async def test_handle_key_exchange_request_broadcasts_to_room(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    room_id = "dm:0xaaa:0xbbb"
+    data = {
+        "type": "key_exchange_request",
+        "request_id": "test-request-id",
+        "sender_address": address,
+        "room_id": room_id,
+        "requested_master_key_id": "current",
+        "sender_package": {"dummy": "package"},
+    }
+    room_record = {"id": room_id, "user1": "0xaaa", "user2": "0xbbb"}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mocker.patch(
+        "app.core.database.db_manager.get_conn",
+        return_value=FakeAsyncContextManager(),
+    )
+    mocker.patch("app.room.crud.get_room", return_value=room_record)
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_key_exchange_request(sid, data)
+
+    mock_emit.assert_awaited_once_with(
+        "key_exchange_request", data, room=room_id
+    )
