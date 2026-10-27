@@ -452,3 +452,37 @@ async def test_handle_send_message_rejects_missing_sender_address(mocker):
         room=sid,
     )
     mock_disconnect.assert_not_called()
+
+
+
+@pytest.mark.asyncio
+async def test_handle_send_message_returns_internal_error_on_db_failure(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {
+        "room_id": "dm:0xaaa:0xbbb",
+        "sender_address": address,
+    }
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mocker.patch(
+        "app.core.database.db_manager.get_conn",
+        return_value=FakeAsyncContextManager(),
+    )
+    mocker.patch(
+        "app.room.crud.get_room",
+        side_effect=Exception("db down"),
+    )
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_send_message(sid, data)
+
+    mock_emit.assert_awaited_once_with(
+        "error",
+        {"event": "send_message", "reason": "internal_error"},
+        room=sid,
+    )
+    mock_disconnect.assert_not_called()
