@@ -181,6 +181,18 @@ class SocketIOManager:
             await self.sio.disconnect(sid)
             return
 
+        sender_address = data.get("sender_address")
+        if not sender_address:
+            logger.warning(
+                f"Missing sender_address in key_exchange_request from sid {sid}"
+            )
+            await self._emit_error(sid, "key_exchange_request", "invalid_request")
+            return
+        if sender_address != address:
+            logger.warning(f"Spoofed sender_address from sid {sid}")
+            await self.sio.disconnect(sid)
+            return
+
     async def handle_key_exchange_response(self, sid, data):
         pass
 
