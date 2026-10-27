@@ -347,7 +347,12 @@ async def test_handle_send_message_rejects_non_participant(mocker):
     await manager.ws_manager.handle_send_message(sid, data)
 
     mock_get_room.assert_awaited_once()
-    mock_emit.assert_not_called()
+    mock_emit.assert_awaited_once_with(
+        "error",
+        {"event": "send_message", "reason": "not_allowed"},
+        room=sid,
+    )
+    mock_disconnect.assert_not_called()
     mock_disconnect.assert_not_called()
 
 
