@@ -201,6 +201,14 @@ class SocketIOManager:
             await self._emit_error(sid, "key_exchange_request", "invalid_request")
             return
 
+        sender_package = data.get("sender_package")
+        if not sender_package:
+            logger.warning(
+                f"Missing sender_package in key_exchange_request from sid {sid}"
+            )
+            await self._emit_error(sid, "key_exchange_request", "invalid_request")
+            return
+
     async def handle_key_exchange_response(self, sid, data):
         pass
 
