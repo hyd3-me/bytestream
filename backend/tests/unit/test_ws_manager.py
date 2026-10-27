@@ -383,3 +383,26 @@ async def test_handle_send_message_broadcasts_to_room(mocker):
 def test_handle_key_exchange_request_exists():
     assert hasattr(manager.ws_manager, "handle_key_exchange_request")
     assert callable(manager.ws_manager.handle_key_exchange_request)
+
+
+
+@pytest.mark.asyncio
+async def test_handle_send_message_rejects_missing_room_id(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {"sender_address": address}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    await manager.ws_manager.handle_send_message(sid, data)
+
+    mock_emit.assert_awaited_once_with(
+        "error",
+        {"event": "send_message", "reason": "invalid_request"},
+        room=sid,
+    )
+    mock_disconnect.assert_not_called()
