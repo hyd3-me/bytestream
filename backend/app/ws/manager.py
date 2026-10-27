@@ -209,6 +209,13 @@ class SocketIOManager:
             await self._emit_error(sid, "key_exchange_request", "invalid_request")
             return
 
+        async with db_manager.get_conn() as conn:
+            room = await crud.get_room(conn, room_id)
+        if not room or address not in (room["user1"], room["user2"]):
+            logger.info(f"Key exchange denied for {address} / {room_id}")
+            await self._emit_error(sid, "key_exchange_request", "not_allowed")
+            return
+
     async def handle_key_exchange_response(self, sid, data):
         pass
 
