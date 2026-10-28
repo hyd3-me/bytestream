@@ -235,8 +235,9 @@ async def test_handle_join_room_success_enters_and_confirms(mocker):
     mock_enter_room = mocker.patch.object(manager.ws_manager.sio, "enter_room")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_join_room(sid, data)
+    result = await manager.ws_manager.handle_join_room(sid, data)
 
+    assert result == {"status": "ok"}
     mock_get_room.assert_awaited_once()
     mock_enter_room.assert_awaited_once_with(sid, room_id)
     mock_emit.assert_awaited_once_with("joined_room", {"room_id": room_id}, room=sid)
@@ -260,8 +261,9 @@ async def test_handle_join_room_room_not_found_does_nothing(mocker):
     mock_enter_room = mocker.patch.object(manager.ws_manager.sio, "enter_room")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_join_room(sid, data)
+    result = await manager.ws_manager.handle_join_room(sid, data)
 
+    assert result == {"status": "invalid", "reason": "room_not_found"}
     mock_get_room.assert_awaited_once()
     mock_enter_room.assert_not_called()
     mock_emit.assert_not_called()
@@ -286,8 +288,9 @@ async def test_handle_join_room_user_not_participant_does_nothing(mocker):
     mock_enter_room = mocker.patch.object(manager.ws_manager.sio, "enter_room")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_join_room(sid, data)
+    result = await manager.ws_manager.handle_join_room(sid, data)
 
+    assert result == {"status": "invalid", "reason": "not_participant"}
     mock_get_room.assert_awaited_once()
     mock_enter_room.assert_not_called()
     mock_emit.assert_not_called()
@@ -524,8 +527,9 @@ async def test_handle_join_room_disconnects_without_session(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_join_room(sid, data)
+    result = await manager.ws_manager.handle_join_room(sid, data)
 
+    assert result == {"status": "invalid", "reason": "unauthorized"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_emit.assert_not_called()
 
@@ -542,8 +546,9 @@ async def test_handle_join_room_rejects_missing_room_id(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_join_room(sid, data)
+    result = await manager.ws_manager.handle_join_room(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_room_id"}
     mock_emit.assert_awaited_once_with(
         "error",
         {"event": "join_room", "reason": "invalid_request"},
@@ -572,8 +577,9 @@ async def test_handle_join_room_returns_internal_error_on_db_failure(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_join_room(sid, data)
+    result = await manager.ws_manager.handle_join_room(sid, data)
 
+    assert result == {"status": "error", "reason": "db_failure"}
     mock_emit.assert_awaited_once_with(
         "error",
         {"event": "join_room", "reason": "internal_error"},
