@@ -50,8 +50,9 @@ async def test_handle_create_room_request_skips_invalid_target_address(mocker):
     )
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_create_room_request(sid, data)
+    result = await manager.ws_manager.handle_create_room_request(sid, data)
 
+    assert result == {"status": "invalid", "reason": "invalid_target_address"}
     mock_is_valid.assert_called_once_with("invalid")
     mock_emit.assert_not_called()
 
@@ -68,8 +69,9 @@ async def test_handle_create_room_request_returns_early_if_no_address_in_session
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_is_valid = mocker.patch("app.room.utils.is_valid_eth_address")
 
-    await manager.ws_manager.handle_create_room_request(sid, data)
+    result = await manager.ws_manager.handle_create_room_request(sid, data)
 
+    assert result == {"status": "invalid", "reason": "unauthorized"}
     mock_get_session.assert_awaited_once_with(sid)
     mock_is_valid.assert_not_called()
     mock_emit.assert_not_called()
@@ -87,8 +89,9 @@ async def test_handle_create_room_request_returns_early_if_target_address_missin
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_is_valid = mocker.patch("app.room.utils.is_valid_eth_address")
 
-    await manager.ws_manager.handle_create_room_request(sid, data)
+    result = await manager.ws_manager.handle_create_room_request(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_target_address"}
     mock_get_session.assert_awaited_once_with(sid)
     mock_is_valid.assert_not_called()
     mock_emit.assert_not_called()
@@ -115,8 +118,9 @@ async def test_handle_create_room_request_joins_existing_room(mocker):
         "app.room.utils.is_valid_eth_address", return_value=True
     )
 
-    await manager.ws_manager.handle_create_room_request(sid, data)
+    result = await manager.ws_manager.handle_create_room_request(sid, data)
 
+    assert result == {"status": "ok"}
     mock_room_exists.assert_awaited_once()
     mock_enter_room.assert_awaited_once_with(sid, room_id)
     mock_emit.assert_awaited_once_with("room_ready", {"room_id": room_id}, room=sid)
@@ -154,8 +158,9 @@ async def test_handle_create_room_request_sends_invitation_when_room_does_not_ex
         "app.ws.manager.get_redis_pool", return_value=mocker.AsyncMock()
     )
 
-    await manager.ws_manager.handle_create_room_request(sid, data)
+    result = await manager.ws_manager.handle_create_room_request(sid, data)
 
+    assert result == {"status": "ok"}
     mock_get_redis_pool.assert_called_once()
 
 
