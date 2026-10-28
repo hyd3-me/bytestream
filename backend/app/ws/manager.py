@@ -195,9 +195,7 @@ class SocketIOManager:
 
         room_id = data.get("room_id")
         if not room_id:
-            logger.warning(
-                f"Missing room_id in key_exchange_request from sid {sid}"
-            )
+            logger.warning(f"Missing room_id in key_exchange_request from sid {sid}")
             await self._emit_error(sid, "key_exchange_request", "invalid_request")
             return
 
@@ -213,9 +211,7 @@ class SocketIOManager:
             async with db_manager.get_conn() as conn:
                 room = await crud.get_room(conn, room_id)
         except Exception as e:
-            logger.exception(
-                f"DB error in key_exchange_request from sid {sid}: {e}"
-            )
+            logger.exception(f"DB error in key_exchange_request from sid {sid}: {e}")
             await self._emit_error(sid, "key_exchange_request", "internal_error")
             return
 
@@ -248,17 +244,13 @@ class SocketIOManager:
 
         room_id = data.get("room_id")
         if not room_id:
-            logger.warning(
-                f"Missing room_id in key_exchange_response from sid {sid}"
-            )
+            logger.warning(f"Missing room_id in key_exchange_response from sid {sid}")
             await self._emit_error(sid, "key_exchange_response", "invalid_request")
             return
 
         package = data.get("package")
         if not package:
-            logger.warning(
-                f"Missing package in key_exchange_response from sid {sid}"
-            )
+            logger.warning(f"Missing package in key_exchange_response from sid {sid}")
             await self._emit_error(sid, "key_exchange_response", "invalid_request")
             return
 
@@ -266,9 +258,7 @@ class SocketIOManager:
             async with db_manager.get_conn() as conn:
                 room = await crud.get_room(conn, room_id)
         except Exception as e:
-            logger.exception(
-                f"DB error in key_exchange_response from sid {sid}: {e}"
-            )
+            logger.exception(f"DB error in key_exchange_response from sid {sid}: {e}")
             await self._emit_error(sid, "key_exchange_response", "internal_error")
             return
 
@@ -292,9 +282,7 @@ class SocketIOManager:
         logger.info(f"Client {address} disconnected (sid {sid})")
 
     async def _emit_error(self, sid, event: str, reason: str) -> None:
-        await self.sio.emit(
-            "error", {"event": event, "reason": reason}, room=sid
-        )
+        await self.sio.emit("error", {"event": event, "reason": reason}, room=sid)
 
     async def handle_init_session(self, sid: str):
         """Handle client initialization: join personal room and send confirmation."""
@@ -343,17 +331,20 @@ class SocketIOManager:
         session = await self.sio.get_session(sid)
         address = session.get("address")
         if not address:
-            return
+            return {"status": "invalid", "reason": "unauthorized"}
 
         request_id = data.get("request_id")
+        if not request_id:
+            return {"status": "invalid", "reason": "missing_request_id"}
+
         action = data.get("action")
-        if not request_id or not action:
-            return
+        if not action:
+            return {"status": "invalid", "reason": "missing_action"}
 
         redis = get_redis_pool()
         request_info = await redis_utils.get_room_request(redis, request_id)
         if not request_info:
-            return
+            return {"status": "invalid", "reason": "request_not_found"}
 
         from_address = request_info["from"]
 
