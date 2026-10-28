@@ -312,11 +312,12 @@ class SocketIOManager:
         address = session.get("address")
         if not address:
             logger.error(f"No address in session for sid {sid}, cannot init session")
-            return
+            return {"status": "invalid", "reason": "unauthorized"}
         personal_room = redis_utils.get_personal_room_key(address)
         await self.sio.enter_room(sid, personal_room)
         logger.info(f"Client {address} joined personal room {personal_room}")
         await self.sio.emit("session_initialized", room=sid)
+        return {"status": "ok"}
 
     def get_asgi_app(self, fastapi_app):
         return socketio.ASGIApp(self.sio, other_asgi_app=fastapi_app)
