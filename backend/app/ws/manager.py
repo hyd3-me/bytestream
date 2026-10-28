@@ -303,10 +303,15 @@ class SocketIOManager:
         session = await self.sio.get_session(sid)
         address = session.get("address")
         if not address:
-            return
+            return {"status": "invalid", "reason": "unauthorized"}
+
         target = data.get("target_address")
-        if not target or not utils.is_valid_eth_address(target):
-            return
+        if not target:
+            return {"status": "invalid", "reason": "missing_target_address"}
+
+        if not utils.is_valid_eth_address(target):
+            return {"status": "invalid", "reason": "invalid_target_address"}
+
         target = utils.normalize_address(target)
 
         async with db_manager.get_conn() as conn:
@@ -314,7 +319,7 @@ class SocketIOManager:
                 room_id = utils.get_dm_room_id(address, target)
                 await self.sio.enter_room(sid, room_id)
                 await self.sio.emit("room_ready", {"room_id": room_id}, room=sid)
-                return
+                return {"status": "ok"}
 
         request_id = secrets.token_urlsafe(16)
         redis = get_redis_pool()
@@ -326,6 +331,7 @@ class SocketIOManager:
             {"from": address, "request_id": request_id},
             room=personal_room,
         )
+        return {"status": "ok"}
 
     async def handle_respond_to_room_request(self, sid, data):
         session = await self.sio.get_session(sid)
