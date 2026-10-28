@@ -1008,6 +1008,41 @@ async def test_handle_key_exchange_response_broadcasts_to_room(mocker):
 
 
 @pytest.mark.asyncio
+async def test_decline_returns_ok_status(decline_setup):
+    assert decline_setup["result"] == {"status": "ok"}
+
+
+@pytest.mark.asyncio
+async def test_accept_returns_ok_status(accept_setup):
+    assert accept_setup["result"] == {"status": "ok"}
+
+
+@pytest.mark.asyncio
+async def test_respond_to_room_request_rejects_unknown_action(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {"request_id": "req123", "action": "unknown"}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mocker.patch(
+        "app.room.redis_utils.get_room_request",
+        return_value={"from": "0xaaa", "to": "0xbbb"},
+    )
+    mock_delete_room_request = mocker.patch("app.room.redis_utils.delete_room_request")
+    mock_create_room = mocker.patch("app.room.crud.create_room")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    result = await manager.ws_manager.handle_respond_to_room_request(sid, data)
+
+    assert result == {"status": "invalid", "reason": "unknown_action"}
+    mock_delete_room_request.assert_not_awaited()
+    mock_create_room.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_respond_to_room_request_returns_early_if_no_address_in_session(mocker):
     sid = "test_sid"
     data = {"request_id": "req123", "action": "accept"}
