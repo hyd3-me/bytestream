@@ -214,3 +214,164 @@ async def test_handle_auth_response_rejects_checksum_address(
 
     mock_save.assert_not_awaited()
     mock_disconnect.assert_awaited_once_with(sid)
+
+
+@pytest.mark.asyncio
+async def test_handle_auth_response_disconnects_without_challenge(mocker, redis_client):
+    sid = "test_sid"
+    data = {"address": "0xaaa", "signature": "sig", "package": {"dummy": "pkg"}}
+
+    mocker.patch(
+        "app.auth.challenge.get_challenge",
+        new_callable=mocker.AsyncMock,
+        return_value=None,
+    )
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+    mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_auth_response(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_save.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_auth_response_rejects_missing_address(mocker, redis_client):
+    sid = "test_sid"
+    data = {"signature": "sig", "package": {"dummy": "pkg"}}
+
+    mocker.patch(
+        "app.auth.challenge.get_challenge",
+        new_callable=mocker.AsyncMock,
+        return_value="challenge_value",
+    )
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+    mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_auth_response(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_save.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_auth_response_rejects_missing_signature(mocker, redis_client):
+    sid = "test_sid"
+    data = {"address": "0xaaa", "package": {"dummy": "pkg"}}
+
+    mocker.patch(
+        "app.auth.challenge.get_challenge",
+        new_callable=mocker.AsyncMock,
+        return_value="challenge_value",
+    )
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+    mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_auth_response(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_save.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_auth_response_rejects_missing_package(mocker, redis_client):
+    sid = "test_sid"
+    data = {"address": "0xaaa", "signature": "sig"}
+
+    mocker.patch(
+        "app.auth.challenge.get_challenge",
+        new_callable=mocker.AsyncMock,
+        return_value="challenge_value",
+    )
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+    mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_auth_response(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_save.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_auth_response_rejects_invalid_package(mocker, redis_client):
+    sid = "test_sid"
+    data = {"address": "0xaaa", "signature": "sig", "package": {"dummy": "pkg"}}
+
+    mocker.patch(
+        "app.auth.challenge.get_challenge",
+        new_callable=mocker.AsyncMock,
+        return_value="challenge_value",
+    )
+    mocker.patch("app.auth.security.verify_key_package", return_value=False)
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+    mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_auth_response(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_save.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_auth_response_rejects_address_mismatch(mocker, redis_client):
+    sid = "test_sid"
+    data = {
+        "address": "0xaaa",
+        "signature": "sig",
+        "package": {"eth_address": "0xbbb"},
+    }
+
+    mocker.patch(
+        "app.auth.challenge.get_challenge",
+        new_callable=mocker.AsyncMock,
+        return_value="challenge_value",
+    )
+    mocker.patch("app.auth.security.verify_key_package", return_value=True)
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+    mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_auth_response(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_save.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_auth_response_rejects_invalid_ed25519_signature(
+    mocker, redis_client
+):
+    sid = "test_sid"
+    data = {
+        "address": "0xaaa",
+        "signature": "sig",
+        "package": {"eth_address": "0xaaa", "ed25519_public_key": "edpub"},
+    }
+
+    mocker.patch(
+        "app.auth.challenge.get_challenge",
+        new_callable=mocker.AsyncMock,
+        return_value="challenge_value",
+    )
+    mocker.patch("app.auth.security.verify_key_package", return_value=True)
+    mocker.patch("app.auth.security.verify_ed25519_signature", return_value=False)
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+    mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_auth_response(sid, data)
+
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_save.assert_not_awaited()
+    mock_emit.assert_not_awaited()
