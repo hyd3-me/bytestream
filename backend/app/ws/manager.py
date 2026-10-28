@@ -180,7 +180,7 @@ class SocketIOManager:
         if not address:
             logger.warning(f"Unauthenticated key_exchange_request from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "unauthorized"}
 
         sender_address = data.get("sender_address")
         if not sender_address:
@@ -188,17 +188,17 @@ class SocketIOManager:
                 f"Missing sender_address in key_exchange_request from sid {sid}"
             )
             await self._emit_error(sid, "key_exchange_request", "invalid_request")
-            return
+            return {"status": "invalid", "reason": "missing_sender_address"}
         if sender_address != address:
             logger.warning(f"Spoofed sender_address from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "spoofed_sender"}
 
         room_id = data.get("room_id")
         if not room_id:
             logger.warning(f"Missing room_id in key_exchange_request from sid {sid}")
             await self._emit_error(sid, "key_exchange_request", "invalid_request")
-            return
+            return {"status": "invalid", "reason": "missing_room_id"}
 
         sender_package = data.get("sender_package")
         if not sender_package:
@@ -206,7 +206,7 @@ class SocketIOManager:
                 f"Missing sender_package in key_exchange_request from sid {sid}"
             )
             await self._emit_error(sid, "key_exchange_request", "invalid_request")
-            return
+            return {"status": "invalid", "reason": "missing_sender_package"}
 
         try:
             async with db_manager.get_conn() as conn:
@@ -214,14 +214,19 @@ class SocketIOManager:
         except Exception as e:
             logger.exception(f"DB error in key_exchange_request from sid {sid}: {e}")
             await self._emit_error(sid, "key_exchange_request", "internal_error")
-            return
+            return {"status": "error", "reason": "db_failure"}
 
-        if not room or address not in (room["user1"], room["user2"]):
+        if not room:
             logger.info(f"Key exchange denied for {address} / {room_id}")
             await self._emit_error(sid, "key_exchange_request", "not_allowed")
-            return
+            return {"status": "invalid", "reason": "room_not_found"}
+        if address not in (room["user1"], room["user2"]):
+            logger.info(f"Key exchange denied for {address} / {room_id}")
+            await self._emit_error(sid, "key_exchange_request", "not_allowed")
+            return {"status": "invalid", "reason": "not_participant"}
 
         await self.sio.emit("key_exchange_request", data, room=room_id)
+        return {"status": "ok"}
 
     async def handle_key_exchange_response(self, sid, data):
         session = await self.sio.get_session(sid)
