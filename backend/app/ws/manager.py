@@ -389,13 +389,13 @@ class SocketIOManager:
         if not address:
             logger.warning(f"Unauthenticated join_room from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "unauthorized"}
 
         room_id = data.get("room_id")
         if not room_id:
             logger.warning(f"Missing room_id in join_room from sid {sid}")
             await self._emit_error(sid, "join_room", "invalid_request")
-            return
+            return {"status": "invalid", "reason": "missing_room_id"}
 
         try:
             async with db_manager.get_conn() as conn:
@@ -403,16 +403,17 @@ class SocketIOManager:
         except Exception as e:
             logger.exception(f"DB error in join_room from sid {sid}: {e}")
             await self._emit_error(sid, "join_room", "internal_error")
-            return
+            return {"status": "error", "reason": "db_failure"}
 
         if not room:
-            return
+            return {"status": "invalid", "reason": "room_not_found"}
 
         if address not in (room["user1"], room["user2"]):
-            return
+            return {"status": "invalid", "reason": "not_participant"}
 
         await self.sio.enter_room(sid, room_id)
         await self.sio.emit("joined_room", {"room_id": room_id}, room=sid)
+        return {"status": "ok"}
 
 
 ws_manager = SocketIOManager()
