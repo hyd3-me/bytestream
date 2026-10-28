@@ -149,8 +149,9 @@ async def test_handle_auth_response_success(mocker, redis_client, test_account):
         "package": package,
     }
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "ok"}
     mock_save.assert_awaited_once_with(sid, {"address": test_account.address.lower()})
     mock_emit.assert_any_await("auth_ok", room=sid)
     mock_disconnect.assert_not_called()
@@ -210,8 +211,9 @@ async def test_handle_auth_response_rejects_checksum_address(
         "package": package,
     }
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "address_not_lowercase"}
     mock_save.assert_not_awaited()
     mock_disconnect.assert_awaited_once_with(sid)
 
@@ -230,8 +232,9 @@ async def test_handle_auth_response_disconnects_without_challenge(mocker, redis_
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "no_challenge"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_save.assert_not_awaited()
     mock_emit.assert_not_awaited()
@@ -251,8 +254,9 @@ async def test_handle_auth_response_rejects_missing_address(mocker, redis_client
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_address"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_save.assert_not_awaited()
     mock_emit.assert_not_awaited()
@@ -272,8 +276,9 @@ async def test_handle_auth_response_rejects_missing_signature(mocker, redis_clie
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_signature"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_save.assert_not_awaited()
     mock_emit.assert_not_awaited()
@@ -293,8 +298,9 @@ async def test_handle_auth_response_rejects_missing_package(mocker, redis_client
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_package"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_save.assert_not_awaited()
     mock_emit.assert_not_awaited()
@@ -315,8 +321,9 @@ async def test_handle_auth_response_rejects_invalid_package(mocker, redis_client
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "invalid_package"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_save.assert_not_awaited()
     mock_emit.assert_not_awaited()
@@ -341,8 +348,9 @@ async def test_handle_auth_response_rejects_address_mismatch(mocker, redis_clien
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "address_mismatch"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_save.assert_not_awaited()
     mock_emit.assert_not_awaited()
@@ -370,8 +378,9 @@ async def test_handle_auth_response_rejects_invalid_ed25519_signature(
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_auth_response(sid, data)
+    result = await manager.ws_manager.handle_auth_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "invalid_ed25519_signature"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_save.assert_not_awaited()
     mock_emit.assert_not_awaited()
