@@ -1016,8 +1016,9 @@ async def test_respond_to_room_request_returns_early_if_no_address_in_session(mo
     mock_create_room = mocker.patch("app.room.crud.create_room")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+    result = await manager.ws_manager.handle_respond_to_room_request(sid, data)
 
+    assert result == {"status": "invalid", "reason": "unauthorized"}
     mock_get_room_request.assert_not_awaited()
     mock_delete_room_request.assert_not_awaited()
     mock_create_room.assert_not_awaited()
@@ -1038,8 +1039,9 @@ async def test_respond_to_room_request_rejects_missing_request_id(mocker):
     mock_create_room = mocker.patch("app.room.crud.create_room")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+    result = await manager.ws_manager.handle_respond_to_room_request(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_request_id"}
     mock_get_room_request.assert_not_awaited()
     mock_delete_room_request.assert_not_awaited()
     mock_create_room.assert_not_awaited()
@@ -1060,8 +1062,9 @@ async def test_respond_to_room_request_rejects_missing_action(mocker):
     mock_create_room = mocker.patch("app.room.crud.create_room")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+    result = await manager.ws_manager.handle_respond_to_room_request(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_action"}
     mock_get_room_request.assert_not_awaited()
     mock_delete_room_request.assert_not_awaited()
     mock_create_room.assert_not_awaited()
@@ -1082,8 +1085,9 @@ async def test_respond_to_room_request_does_nothing_when_request_not_found(mocke
     mock_create_room = mocker.patch("app.room.crud.create_room")
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+    result = await manager.ws_manager.handle_respond_to_room_request(sid, data)
 
+    assert result == {"status": "invalid", "reason": "request_not_found"}
     mock_delete_room_request.assert_not_awaited()
     mock_create_room.assert_not_awaited()
     mock_emit.assert_not_awaited()
