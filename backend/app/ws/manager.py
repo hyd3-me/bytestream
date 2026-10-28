@@ -91,30 +91,40 @@ class SocketIOManager:
         if challenge_value is None:
             logger.warning(f"No challenge for sid {sid}, disconnecting")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "no_challenge"}
 
         address = data.get("address")
-        signature_b64 = data.get("signature")
-        package = data.get("package")
-        if not address or not signature_b64 or not package:
-            logger.warning(f"Incomplete auth_response from sid {sid}")
+        if not address:
+            logger.warning(f"Missing address in auth_response from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "missing_address"}
+
+        signature_b64 = data.get("signature")
+        if not signature_b64:
+            logger.warning(f"Missing signature in auth_response from sid {sid}")
+            await self.sio.disconnect(sid)
+            return {"status": "invalid", "reason": "missing_signature"}
+
+        package = data.get("package")
+        if not package:
+            logger.warning(f"Missing package in auth_response from sid {sid}")
+            await self.sio.disconnect(sid)
+            return {"status": "invalid", "reason": "missing_package"}
 
         if not security.verify_key_package(package):
             logger.warning(f"Invalid package signature from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "invalid_package"}
 
         if package.get("eth_address") != address:
             logger.warning(f"Address mismatch in auth_response from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "address_mismatch"}
 
         if address != address.lower():
             logger.warning(f"Address is not lowercase in auth_response from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "address_not_lowercase"}
 
         if not security.verify_ed25519_signature(
             package["ed25519_public_key"],
@@ -123,12 +133,13 @@ class SocketIOManager:
         ):
             logger.warning(f"Invalid ed25519 signature from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "invalid_ed25519_signature"}
 
         await challenge.delete_challenge(redis, sid)
         await self.sio.save_session(sid, {"address": address})
         await self.sio.emit("auth_ok", room=sid)
         logger.info(f"Client {address} authenticated with sid {sid}")
+        return {"status": "ok"}
 
     async def handle_send_message(self, sid, data):
         session = await self.sio.get_session(sid)
