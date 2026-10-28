@@ -39,13 +39,14 @@ async def decline_setup(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_create_room = mocker.patch("app.room.crud.create_room")
 
-    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+    result = await manager.ws_manager.handle_respond_to_room_request(sid, data)
 
     return {
         "mock_get_room_request": mock_get_room_request,
         "mock_delete_room_request": mock_delete_room_request,
         "mock_emit": mock_emit,
         "mock_create_room": mock_create_room,
+        "result": result,
     }
 
 
@@ -147,7 +148,7 @@ async def accept_setup(mocker):
         "app.core.database.db_manager.get_conn", return_value=mocker.AsyncMock()
     )
 
-    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+    result = await manager.ws_manager.handle_respond_to_room_request(sid, data)
 
     return {
         "mock_get_room_request": mock_get_room_request,
@@ -158,6 +159,7 @@ async def accept_setup(mocker):
         "address_a": address_a,
         "address_b": address_b,
         "sid": sid,
+        "result": result,
     }
 
 
