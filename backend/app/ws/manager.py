@@ -136,23 +136,23 @@ class SocketIOManager:
         if not address:
             logger.warning(f"Unauthenticated send_message from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "unauthorized"}
 
         sender_address = data.get("sender_address")
         if not sender_address:
             logger.warning(f"Missing sender_address in send_message from sid {sid}")
             await self._emit_error(sid, "send_message", "invalid_request")
-            return
+            return {"status": "invalid", "reason": "missing_sender_address"}
         if sender_address != address:
             logger.warning(f"Spoofed sender_address from sid {sid}")
             await self.sio.disconnect(sid)
-            return
+            return {"status": "invalid", "reason": "spoofed_sender"}
 
         room_id = data.get("room_id")
         if not room_id:
             logger.warning(f"Missing room_id in send_message from sid {sid}")
             await self._emit_error(sid, "send_message", "invalid_request")
-            return
+            return {"status": "invalid", "reason": "missing_room_id"}
 
         try:
             async with db_manager.get_conn() as conn:
@@ -160,18 +160,19 @@ class SocketIOManager:
         except Exception as e:
             logger.exception(f"DB error in send_message from sid {sid}: {e}")
             await self._emit_error(sid, "send_message", "internal_error")
-            return
+            return {"status": "error", "reason": "db_failure"}
 
         if not room:
             logger.info(f"Room not found: {room_id}")
             await self._emit_error(sid, "send_message", "not_allowed")
-            return
+            return {"status": "invalid", "reason": "room_not_found"}
         if address not in (room["user1"], room["user2"]):
             logger.info(f"Non-participant send attempt: {address} / {room_id}")
             await self._emit_error(sid, "send_message", "not_allowed")
-            return
+            return {"status": "invalid", "reason": "not_participant"}
 
         await self.sio.emit("new_message", data, room=room_id)
+        return {"status": "ok"}
 
     async def handle_key_exchange_request(self, sid, data):
         session = await self.sio.get_session(sid)
