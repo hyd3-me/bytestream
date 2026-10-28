@@ -353,7 +353,6 @@ async def test_handle_send_message_rejects_non_participant(mocker):
         room=sid,
     )
     mock_disconnect.assert_not_called()
-    mock_disconnect.assert_not_called()
 
 
 @pytest.mark.asyncio
