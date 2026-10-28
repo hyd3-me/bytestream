@@ -320,8 +320,9 @@ async def test_handle_send_message_rejects_spoofed_sender(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_send_message(sid, data)
+    result = await manager.ws_manager.handle_send_message(sid, data)
 
+    assert result == {"status": "invalid", "reason": "spoofed_sender"}
     mock_emit.assert_not_called()
     mock_disconnect.assert_awaited_once_with(sid)
 
@@ -349,8 +350,9 @@ async def test_handle_send_message_rejects_non_participant(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_send_message(sid, data)
+    result = await manager.ws_manager.handle_send_message(sid, data)
 
+    assert result == {"status": "invalid", "reason": "not_participant"}
     mock_get_room.assert_awaited_once()
     mock_emit.assert_awaited_once_with(
         "error",
@@ -382,8 +384,9 @@ async def test_handle_send_message_rejects_room_not_found(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_send_message(sid, data)
+    result = await manager.ws_manager.handle_send_message(sid, data)
 
+    assert result == {"status": "invalid", "reason": "room_not_found"}
     mock_get_room.assert_awaited_once()
     mock_emit.assert_awaited_once_with(
         "error",
@@ -416,8 +419,9 @@ async def test_handle_send_message_broadcasts_to_room(mocker):
     mocker.patch("app.room.crud.get_room", return_value=room_record)
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_send_message(sid, data)
+    result = await manager.ws_manager.handle_send_message(sid, data)
 
+    assert result == {"status": "ok"}
     mock_emit.assert_awaited_once_with("new_message", data, room=room_id)
 
 
@@ -438,8 +442,9 @@ async def test_handle_send_message_rejects_missing_room_id(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_send_message(sid, data)
+    result = await manager.ws_manager.handle_send_message(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_room_id"}
     mock_emit.assert_awaited_once_with(
         "error",
         {"event": "send_message", "reason": "invalid_request"},
@@ -457,8 +462,9 @@ async def test_handle_send_message_disconnects_without_session(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_send_message(sid, data)
+    result = await manager.ws_manager.handle_send_message(sid, data)
 
+    assert result == {"status": "invalid", "reason": "unauthorized"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_emit.assert_not_called()
 
@@ -475,8 +481,9 @@ async def test_handle_send_message_rejects_missing_sender_address(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_send_message(sid, data)
+    result = await manager.ws_manager.handle_send_message(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_sender_address"}
     mock_emit.assert_awaited_once_with(
         "error",
         {"event": "send_message", "reason": "invalid_request"},
@@ -508,8 +515,9 @@ async def test_handle_send_message_returns_internal_error_on_db_failure(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_send_message(sid, data)
+    result = await manager.ws_manager.handle_send_message(sid, data)
 
+    assert result == {"status": "error", "reason": "db_failure"}
     mock_emit.assert_awaited_once_with(
         "error",
         {"event": "send_message", "reason": "internal_error"},
