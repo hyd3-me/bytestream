@@ -1003,3 +1003,87 @@ async def test_handle_key_exchange_response_broadcasts_to_room(mocker):
     await manager.ws_manager.handle_key_exchange_response(sid, data)
 
     mock_emit.assert_awaited_once_with("key_exchange_response", data, room=room_id)
+
+
+@pytest.mark.asyncio
+async def test_respond_to_room_request_returns_early_if_no_address_in_session(mocker):
+    sid = "test_sid"
+    data = {"request_id": "req123", "action": "accept"}
+
+    mocker.patch.object(manager.ws_manager.sio, "get_session", return_value={})
+    mock_get_room_request = mocker.patch("app.room.redis_utils.get_room_request")
+    mock_delete_room_request = mocker.patch("app.room.redis_utils.delete_room_request")
+    mock_create_room = mocker.patch("app.room.crud.create_room")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+
+    mock_get_room_request.assert_not_awaited()
+    mock_delete_room_request.assert_not_awaited()
+    mock_create_room.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_respond_to_room_request_rejects_missing_request_id(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {"action": "accept"}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mock_get_room_request = mocker.patch("app.room.redis_utils.get_room_request")
+    mock_delete_room_request = mocker.patch("app.room.redis_utils.delete_room_request")
+    mock_create_room = mocker.patch("app.room.crud.create_room")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+
+    mock_get_room_request.assert_not_awaited()
+    mock_delete_room_request.assert_not_awaited()
+    mock_create_room.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_respond_to_room_request_rejects_missing_action(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {"request_id": "req123"}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mock_get_room_request = mocker.patch("app.room.redis_utils.get_room_request")
+    mock_delete_room_request = mocker.patch("app.room.redis_utils.delete_room_request")
+    mock_create_room = mocker.patch("app.room.crud.create_room")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+
+    mock_get_room_request.assert_not_awaited()
+    mock_delete_room_request.assert_not_awaited()
+    mock_create_room.assert_not_awaited()
+    mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_respond_to_room_request_does_nothing_when_request_not_found(mocker):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {"request_id": "req123", "action": "accept"}
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mocker.patch("app.room.redis_utils.get_room_request", return_value=None)
+    mock_delete_room_request = mocker.patch("app.room.redis_utils.delete_room_request")
+    mock_create_room = mocker.patch("app.room.crud.create_room")
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+
+    await manager.ws_manager.handle_respond_to_room_request(sid, data)
+
+    mock_delete_room_request.assert_not_awaited()
+    mock_create_room.assert_not_awaited()
+    mock_emit.assert_not_awaited()
