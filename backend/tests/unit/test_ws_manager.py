@@ -857,8 +857,9 @@ async def test_handle_key_exchange_response_disconnects_without_session(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_key_exchange_response(sid, data)
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "unauthorized"}
     mock_disconnect.assert_awaited_once_with(sid)
     mock_emit.assert_not_called()
 
@@ -875,14 +876,41 @@ async def test_handle_key_exchange_response_rejects_missing_sender_address(mocke
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_key_exchange_response(sid, data)
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_sender_address"}
     mock_emit.assert_awaited_once_with(
         "error",
         {"event": "key_exchange_response", "reason": "invalid_request"},
         room=sid,
     )
     mock_disconnect.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_handle_key_exchange_response_rejects_spoofed_sender(mocker):
+    sid = "test_sid"
+    session_address = "0xaaa"
+    spoofed_address = "0xbbb"
+    data = {
+        "sender_address": spoofed_address,
+        "room_id": "dm:0xaaa:0xccc",
+        "package": {"dummy": "package"},
+    }
+
+    mocker.patch.object(
+        manager.ws_manager.sio,
+        "get_session",
+        return_value={"address": session_address},
+    )
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
+
+    assert result == {"status": "invalid", "reason": "spoofed_sender"}
+    mock_disconnect.assert_awaited_once_with(sid)
+    mock_emit.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -897,8 +925,9 @@ async def test_handle_key_exchange_response_rejects_missing_room_id(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_key_exchange_response(sid, data)
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_room_id"}
     mock_emit.assert_awaited_once_with(
         "error",
         {"event": "key_exchange_response", "reason": "invalid_request"},
@@ -922,8 +951,9 @@ async def test_handle_key_exchange_response_rejects_missing_package(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_key_exchange_response(sid, data)
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "missing_package"}
     mock_emit.assert_awaited_once_with(
         "error",
         {"event": "key_exchange_response", "reason": "invalid_request"},
@@ -954,8 +984,9 @@ async def test_handle_key_exchange_response_rejects_room_not_found(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_key_exchange_response(sid, data)
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "room_not_found"}
     mock_get_room.assert_awaited_once()
     mock_emit.assert_awaited_once_with(
         "error",
@@ -990,8 +1021,9 @@ async def test_handle_key_exchange_response_rejects_non_participant(mocker):
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
 
-    await manager.ws_manager.handle_key_exchange_response(sid, data)
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
 
+    assert result == {"status": "invalid", "reason": "not_participant"}
     mock_get_room.assert_awaited_once()
     mock_emit.assert_awaited_once_with(
         "error",
@@ -1025,8 +1057,9 @@ async def test_handle_key_exchange_response_broadcasts_to_room(mocker):
     mocker.patch("app.room.crud.get_room", return_value=room_record)
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
 
-    await manager.ws_manager.handle_key_exchange_response(sid, data)
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
 
+    assert result == {"status": "ok"}
     mock_emit.assert_awaited_once_with("key_exchange_response", data, room=room_id)
 
 
