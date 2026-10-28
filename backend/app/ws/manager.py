@@ -352,7 +352,7 @@ class SocketIOManager:
             await redis_utils.delete_room_request(redis, request_id)
             personal_room = redis_utils.get_personal_room_key(from_address)
             await self.sio.emit("room_declined", room=personal_room)
-            return
+            return {"status": "ok"}
 
         if action == "accept":
             to_address = request_info["to"]
@@ -373,7 +373,9 @@ class SocketIOManager:
                 {"room_id": room_id},
                 room=redis_utils.get_personal_room_key(address),
             )
-            return
+            return {"status": "ok"}
+
+        return {"status": "invalid", "reason": "unknown_action"}
 
     async def handle_join_room(self, sid, data):
         session = await self.sio.get_session(sid)
