@@ -57,3 +57,20 @@ def test_verify_key_package_accepts_valid_package(test_account):
     }
 
     assert security.verify_key_package(signed_package) is True
+
+
+def test_verify_ed25519_signature_rejects_invalid_signature():
+    private_key = ed25519.Ed25519PrivateKey.generate()
+    other_private = ed25519.Ed25519PrivateKey.generate()
+    message = b"challenge_bytes"
+    signature = other_private.sign(message)
+
+    public_key_b64 = base64.b64encode(
+        private_key.public_key().public_bytes_raw()
+    ).decode("ascii")
+    signature_b64 = base64.b64encode(signature).decode("ascii")
+
+    assert (
+        security.verify_ed25519_signature(public_key_b64, message, signature_b64)
+        is False
+    )
