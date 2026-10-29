@@ -4,7 +4,13 @@
 
 # --- Imports ---
 
+import base64
+import json
+
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ed25519
+from eth_account.messages import encode_defunct
+from web3 import Web3
 
 from app.auth import challenge
 from app.ws import manager
@@ -104,14 +110,6 @@ def test_handle_auth_response_exists():
 
 @pytest.mark.asyncio
 async def test_handle_auth_response_success(mocker, redis_client, test_account):
-    import base64
-    import json
-
-    from cryptography.hazmat.primitives.asymmetric import ed25519
-    from eth_account.messages import encode_defunct
-
-    from app.auth import challenge as challenge_module
-
     sid = "test_sid_123"
     challenge_value = "test_challenge_value"
 
@@ -137,7 +135,7 @@ async def test_handle_auth_response_success(mocker, redis_client, test_account):
     ed_sig = ed_priv.sign(challenge_value.encode())
     ed_sig_b64 = base64.b64encode(ed_sig).decode("ascii")
 
-    await challenge_module.store_challenge(redis_client, sid, challenge_value)
+    await challenge.store_challenge(redis_client, sid, challenge_value)
 
     mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
@@ -155,22 +153,13 @@ async def test_handle_auth_response_success(mocker, redis_client, test_account):
     mock_save.assert_awaited_once_with(sid, {"address": test_account.address.lower()})
     mock_emit.assert_any_await("auth_ok", room=sid)
     mock_disconnect.assert_not_called()
-    assert await challenge_module.get_challenge(redis_client, sid) is None
+    assert await challenge.get_challenge(redis_client, sid) is None
 
 
 @pytest.mark.asyncio
 async def test_handle_auth_response_rejects_checksum_address(
     mocker, redis_client, test_account
 ):
-    import base64
-    import json
-
-    from cryptography.hazmat.primitives.asymmetric import ed25519
-    from eth_account.messages import encode_defunct
-    from web3 import Web3
-
-    from app.auth import challenge as challenge_module
-
     sid = "test_sid_123"
     challenge_value = "test_challenge_value"
 
@@ -199,7 +188,7 @@ async def test_handle_auth_response_rejects_checksum_address(
     ed_sig = ed_priv.sign(challenge_value.encode())
     ed_sig_b64 = base64.b64encode(ed_sig).decode("ascii")
 
-    await challenge_module.store_challenge(redis_client, sid, challenge_value)
+    await challenge.store_challenge(redis_client, sid, challenge_value)
 
     mock_save = mocker.patch.object(manager.ws_manager.sio, "save_session")
     mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
