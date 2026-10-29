@@ -5,6 +5,8 @@
 # --- Imports ---
 
 import pytest
+from pydantic import BaseModel, ValidationError
+
 import app.core.config as config_module
 from app.core.config import Settings
 
@@ -26,8 +28,6 @@ def test_logging_settings_have_defaults():
 
 
 def test_get_settings_raises_runtime_error_for_missing_fields(mocker):
-    from pydantic import BaseModel, ValidationError
-
     class _Dummy(BaseModel):
         required_field: str
 
