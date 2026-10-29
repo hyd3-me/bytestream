@@ -5,6 +5,8 @@
 # --- Imports ---
 
 import base64
+import json
+
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from eth_account.messages import encode_defunct
@@ -40,8 +42,6 @@ def test_verify_key_package_exists():
 
 
 def test_verify_key_package_accepts_valid_package(test_account):
-    import json
-
     base_package = {
         "eth_address": test_account.address,
         "x25519_public_key": "dGVzdF94MjU1MTk=",
