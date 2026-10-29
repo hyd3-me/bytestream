@@ -7,7 +7,7 @@
 import pytest
 import json
 from app.ws import manager
-from app.room import utils
+from app.room import utils, redis_utils
 
 # --- Tests ---
 
@@ -157,11 +157,24 @@ async def test_handle_create_room_request_sends_invitation_when_room_does_not_ex
     mock_get_redis_pool = mocker.patch(
         "app.ws.manager.get_redis_pool", return_value=mocker.AsyncMock()
     )
+    mock_save = mocker.patch("app.room.redis_utils.save_room_request")
 
     result = await manager.ws_manager.handle_create_room_request(sid, data)
 
     assert result == {"status": "ok"}
     mock_get_redis_pool.assert_called_once()
+    mock_save.assert_awaited_once()
+    save_args = mock_save.call_args.args
+    assert isinstance(save_args[1], str) and save_args[1]
+    assert save_args[2] == address_a
+    assert save_args[3] == address_b
+    mock_emit.assert_awaited_once()
+    emit_args = mock_emit.call_args
+    assert emit_args.args[0] == "room_invitation"
+    payload = emit_args.args[1]
+    assert payload["from"] == address_a
+    assert "request_id" in payload
+    assert emit_args.kwargs["room"] == redis_utils.get_personal_room_key(address_b)
 
 
 @pytest.mark.asyncio
