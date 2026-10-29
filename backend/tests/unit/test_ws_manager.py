@@ -1184,3 +1184,40 @@ async def test_respond_to_room_request_does_nothing_when_request_not_found(mocke
     mock_delete_room_request.assert_not_awaited()
     mock_create_room.assert_not_awaited()
     mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_key_exchange_response_returns_internal_error_on_db_failure(
+    mocker,
+):
+    sid = "test_sid"
+    address = "0xaaa"
+    data = {
+        "sender_address": address,
+        "room_id": "dm:0xaaa:0xbbb",
+        "package": {"dummy": "package"},
+    }
+
+    mocker.patch.object(
+        manager.ws_manager.sio, "get_session", return_value={"address": address}
+    )
+    mocker.patch(
+        "app.core.database.db_manager.get_conn",
+        return_value=FakeAsyncContextManager(),
+    )
+    mocker.patch(
+        "app.room.crud.get_room",
+        side_effect=Exception("db down"),
+    )
+    mock_emit = mocker.patch.object(manager.ws_manager.sio, "emit")
+    mock_disconnect = mocker.patch.object(manager.ws_manager.sio, "disconnect")
+
+    result = await manager.ws_manager.handle_key_exchange_response(sid, data)
+
+    assert result == {"status": "error", "reason": "db_failure"}
+    mock_emit.assert_awaited_once_with(
+        "error",
+        {"event": "key_exchange_response", "reason": "internal_error"},
+        room=sid,
+    )
+    mock_disconnect.assert_not_called()
