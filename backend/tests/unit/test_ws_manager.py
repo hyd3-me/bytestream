@@ -1221,3 +1221,41 @@ async def test_handle_key_exchange_response_returns_internal_error_on_db_failure
         room=sid,
     )
     mock_disconnect.assert_not_called()
+
+
+def test_key_exchange_request_handler_is_registered():
+    handlers = manager.ws_manager.sio.handlers["/"]
+    assert "key_exchange_request" in handlers
+    assert callable(handlers["key_exchange_request"])
+
+
+@pytest.mark.asyncio
+async def test_key_exchange_request_handler_calls_handle(mocker):
+    handler = manager.ws_manager.sio.handlers["/"]["key_exchange_request"]
+    mock_handle = mocker.patch.object(manager.ws_manager, "handle_key_exchange_request")
+
+    sid = "test_sid"
+    data = {"room_id": "dm:0xaaa:0xbbb"}
+    await handler(sid, data)
+
+    mock_handle.assert_awaited_once_with(sid, data)
+
+
+def test_key_exchange_response_handler_is_registered():
+    handlers = manager.ws_manager.sio.handlers["/"]
+    assert "key_exchange_response" in handlers
+    assert callable(handlers["key_exchange_response"])
+
+
+@pytest.mark.asyncio
+async def test_key_exchange_response_handler_calls_handle(mocker):
+    handler = manager.ws_manager.sio.handlers["/"]["key_exchange_response"]
+    mock_handle = mocker.patch.object(
+        manager.ws_manager, "handle_key_exchange_response"
+    )
+
+    sid = "test_sid"
+    data = {"room_id": "dm:0xaaa:0xbbb"}
+    await handler(sid, data)
+
+    mock_handle.assert_awaited_once_with(sid, data)
