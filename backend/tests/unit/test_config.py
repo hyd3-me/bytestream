@@ -45,3 +45,21 @@ def test_get_settings_raises_runtime_error_for_missing_fields(mocker):
         match="Missing required environment variables: required_field",
     ):
         config_module.get_settings()
+
+
+def test_get_settings_reraises_non_missing_validation_errors(mocker):
+    class _Dummy(BaseModel):
+        required_field: int
+
+    real_error = None
+    try:
+        _Dummy(required_field="not-a-number")
+    except ValidationError as e:
+        real_error = e
+    assert real_error is not None
+    assert not any(err["type"] == "missing" for err in real_error.errors())
+
+    mocker.patch.object(config_module, "Settings", side_effect=real_error)
+    config_module.get_settings.cache_clear()
+    with pytest.raises(ValidationError):
+        config_module.get_settings()
