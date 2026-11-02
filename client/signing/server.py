@@ -17,6 +17,8 @@ def create_app(nonce: str, message: str) -> FastAPI:
 
     @app.get("/{path_nonce}", response_class=HTMLResponse)
     async def serve_page(path_nonce: str):
+        if path_nonce != nonce:
+            return HTMLResponse(status_code=404)
         return f"<!DOCTYPE html><html><body><pre>{html.escape(message)}</pre></body></html>"
 
     return app
