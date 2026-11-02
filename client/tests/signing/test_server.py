@@ -130,3 +130,20 @@ async def test_submit_signature_rejects_non_json_content_type():
 
     assert response.status_code == 415
     assert not future.done()
+
+
+@pytest.mark.asyncio
+async def test_submit_signature_rejects_missing_fields():
+    app, future = server.create_app("test-nonce", crypto_constants.FIXED_MESSAGE)
+    payload = {"address": "0xabc"}
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://127.0.0.1:9999"
+    ) as client:
+        response = await client.post(
+            "/test-nonce/signature",
+            json=payload,
+            headers={"Origin": "http://127.0.0.1:9999"},
+        )
+
+    assert response.status_code == 422
+    assert not future.done()
