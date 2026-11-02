@@ -33,6 +33,9 @@ def create_app(nonce: str, message: str) -> tuple[FastAPI, asyncio.Future]:
     async def submit_signature(path_nonce: str, request: Request):
         if path_nonce != nonce or result_future.done():
             return HTMLResponse(status_code=404)
+        host = request.headers.get("host", "")
+        if urlparse("//" + host).hostname not in _LOOPBACK_HOSTS:
+            return HTMLResponse(status_code=403)
         origin = request.headers.get("origin")
         if origin is not None and urlparse(origin).hostname not in _LOOPBACK_HOSTS:
             return HTMLResponse(status_code=403)
