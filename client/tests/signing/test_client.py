@@ -1,0 +1,48 @@
+"""Integration tests for signature request orchestration."""
+
+# path: client/tests/signing/test_client.py
+
+# --- Imports ---
+
+import asyncio
+from urllib.parse import urlparse
+
+import httpx
+import pytest
+
+from client.signing import client
+
+# --- Tests ---
+
+
+@pytest.mark.asyncio
+async def test_request_signature_returns_result(mocker):
+    opened = asyncio.Event()
+    opened_urls = []
+
+    def fake_open(url):
+        opened_urls.append(url)
+        opened.set()
+        return True
+
+    mocker.patch("webbrowser.open", side_effect=fake_open)
+
+    task = asyncio.create_task(client.request_signature("test message", timeout=5))
+
+    await asyncio.wait_for(opened.wait(), timeout=5)
+    assert opened_urls
+
+    parsed = urlparse(opened_urls[0])
+    base = f"{parsed.scheme}://{parsed.netloc}"
+    payload = {"address": "0xabc", "signature": "0x123"}
+
+    async with httpx.AsyncClient() as http:
+        response = await http.post(
+            f"{base}{parsed.path}/signature",
+            json=payload,
+            headers={"Origin": base},
+        )
+
+    result = await asyncio.wait_for(task, timeout=5)
+    assert response.status_code == 200
+    assert result == payload
