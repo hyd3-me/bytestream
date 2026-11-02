@@ -93,3 +93,20 @@ async def test_submit_signature_rejects_wrong_origin():
 
     assert response.status_code == 403
     assert not future.done()
+
+
+@pytest.mark.asyncio
+async def test_submit_signature_rejects_wrong_host():
+    app, future = server.create_app("test-nonce", crypto_constants.FIXED_MESSAGE)
+    payload = {"address": "0xabc", "signature": "0x123"}
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://127.0.0.1:9999"
+    ) as client:
+        response = await client.post(
+            "/test-nonce/signature",
+            json=payload,
+            headers={"Host": "evil.com", "Origin": "http://127.0.0.1:9999"},
+        )
+
+    assert response.status_code == 403
+    assert not future.done()
