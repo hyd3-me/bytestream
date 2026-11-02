@@ -1,3 +1,22 @@
 """Signature page server: FastAPI app for browser-based wallet signing."""
 
 # path: client/signing/server.py
+
+# --- Imports ---
+
+import html
+
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+
+# --- Public API ---
+
+
+def create_app(nonce: str, message: str) -> FastAPI:
+    app = FastAPI()
+
+    @app.get("/{path_nonce}", response_class=HTMLResponse)
+    async def serve_page(path_nonce: str):
+        return f"<!DOCTYPE html><html><body><pre>{html.escape(message)}</pre></body></html>"
+
+    return app
