@@ -39,6 +39,9 @@ def create_app(nonce: str, message: str) -> tuple[FastAPI, asyncio.Future]:
         origin = request.headers.get("origin")
         if origin is not None and urlparse(origin).hostname not in _LOOPBACK_HOSTS:
             return HTMLResponse(status_code=403)
+        content_type = request.headers.get("content-type", "")
+        if not content_type.startswith("application/json"):
+            return HTMLResponse(status_code=415)
         data = await request.json()
         result_future.set_result(data)
         return {"status": "ok"}
