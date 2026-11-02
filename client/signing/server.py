@@ -25,11 +25,10 @@ def create_app(nonce: str, message: str) -> tuple[FastAPI, asyncio.Future]:
 
     @app.post("/{path_nonce}/signature")
     async def submit_signature(path_nonce: str, request: Request):
-        if path_nonce != nonce:
+        if path_nonce != nonce or result_future.done():
             return HTMLResponse(status_code=404)
         data = await request.json()
-        if not result_future.done():
-            result_future.set_result(data)
+        result_future.set_result(data)
         return {"status": "ok"}
 
     return app, result_future
