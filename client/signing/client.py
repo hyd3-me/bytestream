@@ -6,7 +6,6 @@
 
 import asyncio
 import secrets
-import socket
 import webbrowser
 
 import uvicorn
@@ -27,21 +26,21 @@ async def request_signature(
     nonce = secrets.token_urlsafe(32)
     app, result_future = server.create_app(nonce, message)
 
-    port = _find_free_port()
+    started = asyncio.Event()
     config = uvicorn.Config(
         app,
         host="127.0.0.1",
-        port=port,
+        port=0,
         log_level="warning",
         access_log=False,
     )
-    uvicorn_server = uvicorn.Server(config)
+    uvicorn_server = server.SignalingServer(config, started)
     server_task = asyncio.create_task(uvicorn_server.serve())
 
     try:
-        while not uvicorn_server.started:
-            await asyncio.sleep(0.01)
+        await started.wait()
 
+        port = uvicorn_server.servers[0].sockets[0].getsockname()[1]
         url = f"http://127.0.0.1:{port}/{nonce}"
         if not webbrowser.open(url):
             print(f"Open in browser: {url}")
@@ -50,9 +49,3 @@ async def request_signature(
     finally:
         uvicorn_server.should_exit = True
         await server_task
-
-
-def _find_free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
