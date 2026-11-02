@@ -6,9 +6,15 @@
 
 import asyncio
 import html
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
+
+# --- Constants ---
+
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
 
 # --- Public API ---
 
@@ -27,6 +33,9 @@ def create_app(nonce: str, message: str) -> tuple[FastAPI, asyncio.Future]:
     async def submit_signature(path_nonce: str, request: Request):
         if path_nonce != nonce or result_future.done():
             return HTMLResponse(status_code=404)
+        origin = request.headers.get("origin")
+        if origin is not None and urlparse(origin).hostname not in _LOOPBACK_HOSTS:
+            return HTMLResponse(status_code=403)
         data = await request.json()
         result_future.set_result(data)
         return {"status": "ok"}
