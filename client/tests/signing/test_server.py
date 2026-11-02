@@ -52,3 +52,27 @@ async def test_submit_signature_resolves_future():
     assert response.status_code == 200
     assert future.done()
     assert future.result() == payload
+
+
+@pytest.mark.asyncio
+async def test_submit_signature_rejects_second_post():
+    app, future = server.create_app("test-nonce", crypto_constants.FIXED_MESSAGE)
+    first_payload = {"address": "0xabc", "signature": "0x123"}
+    second_payload = {"address": "0xdef", "signature": "0x456"}
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://127.0.0.1:9999"
+    ) as client:
+        first_response = await client.post(
+            "/test-nonce/signature",
+            json=first_payload,
+            headers={"Origin": "http://127.0.0.1:9999"},
+        )
+        second_response = await client.post(
+            "/test-nonce/signature",
+            json=second_payload,
+            headers={"Origin": "http://127.0.0.1:9999"},
+        )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 404
+    assert future.result() == first_payload
