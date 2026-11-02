@@ -10,10 +10,16 @@ from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, ValidationError
 
 # --- Constants ---
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+class SignaturePayload(BaseModel):
+    address: str
+    signature: str
 
 
 # --- Public API ---
@@ -42,8 +48,12 @@ def create_app(nonce: str, message: str) -> tuple[FastAPI, asyncio.Future]:
         content_type = request.headers.get("content-type", "")
         if not content_type.startswith("application/json"):
             return HTMLResponse(status_code=415)
-        data = await request.json()
-        result_future.set_result(data)
+        raw = await request.json()
+        try:
+            payload = SignaturePayload(**raw)
+        except ValidationError:
+            return HTMLResponse(status_code=422)
+        result_future.set_result(payload.model_dump())
         return {"status": "ok"}
 
     return app, result_future
