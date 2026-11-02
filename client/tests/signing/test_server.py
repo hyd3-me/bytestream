@@ -34,3 +34,21 @@ async def test_serve_page_returns_404_for_wrong_nonce():
         response = await client.get("/wrong-nonce")
 
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_submit_signature_resolves_future():
+    app, future = server.create_app("test-nonce", crypto_constants.FIXED_MESSAGE)
+    payload = {"address": "0xabc", "signature": "0x123"}
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://127.0.0.1:9999"
+    ) as client:
+        response = await client.post(
+            "/test-nonce/signature",
+            json=payload,
+            headers={"Origin": "http://127.0.0.1:9999"},
+        )
+
+    assert response.status_code == 200
+    assert future.done()
+    assert future.result() == payload
