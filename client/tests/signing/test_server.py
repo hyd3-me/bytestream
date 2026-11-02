@@ -23,3 +23,14 @@ async def test_serve_page_returns_html_for_valid_nonce():
 
     assert response.status_code == 200
     assert crypto_constants.FIXED_MESSAGE in response.text
+
+
+@pytest.mark.asyncio
+async def test_serve_page_returns_404_for_wrong_nonce():
+    app = server.create_app("correct-nonce", crypto_constants.FIXED_MESSAGE)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://127.0.0.1:9999"
+    ) as client:
+        response = await client.get("/wrong-nonce")
+
+    assert response.status_code == 404
