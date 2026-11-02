@@ -8,6 +8,7 @@ import asyncio
 import html
 from urllib.parse import urlparse
 
+import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ValidationError
@@ -20,6 +21,16 @@ _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 class SignaturePayload(BaseModel):
     address: str
     signature: str
+
+
+class SignalingServer(uvicorn.Server):
+    def __init__(self, config: uvicorn.Config, started_event: asyncio.Event):
+        super().__init__(config)
+        self._started_event = started_event
+
+    async def startup(self, sockets=None):
+        await super().startup(sockets)
+        self._started_event.set()
 
 
 # --- Public API ---
