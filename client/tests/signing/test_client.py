@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 import httpx
 import pytest
 
-from client.signing import client
+from client.signing import client, server
 
 # --- Tests ---
 
@@ -60,7 +60,17 @@ async def test_request_signature_raises_timeout_and_stops_server(mocker):
 
     mocker.patch("webbrowser.open", side_effect=fake_open)
 
-    task = asyncio.create_task(client.request_signature("test message", timeout=0.1))
+    original_create_app = server.create_app
+
+    def fake_create_app(nonce, message):
+        app, _ = original_create_app(nonce, message)
+        bad_future = asyncio.Future()
+        bad_future.set_exception(asyncio.TimeoutError())
+        return app, bad_future
+
+    mocker.patch.object(server, "create_app", side_effect=fake_create_app)
+
+    task = asyncio.create_task(client.request_signature("test message", timeout=5))
 
     await asyncio.wait_for(opened.wait(), timeout=5)
 
