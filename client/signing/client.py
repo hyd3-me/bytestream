@@ -9,6 +9,8 @@ import secrets
 import webbrowser
 
 import uvicorn
+from eth_account import Account
+from eth_account.messages import encode_defunct
 
 from client.signing import server
 
@@ -45,7 +47,13 @@ async def request_signature(
         if not webbrowser.open(url):
             print(f"Open in browser: {url}")
 
-        return await asyncio.wait_for(result_future, timeout=timeout)
+        result = await asyncio.wait_for(result_future, timeout=timeout)
+        recovered = Account.recover_message(
+            encode_defunct(text=message), signature=result["signature"]
+        )
+        if recovered.lower() != result["address"].lower():
+            raise ValueError("signature does not match address")
+        return result
     finally:
         uvicorn_server.should_exit = True
         await server_task
