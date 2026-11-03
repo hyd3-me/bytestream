@@ -98,3 +98,44 @@ async def test_request_signature_raises_timeout_and_stops_server(mocker):
                 json=payload,
                 headers={"Origin": base},
             )
+
+
+@pytest.mark.asyncio
+async def test_request_signature_rejects_invalid_signature(
+    mocker, test_account, test_account_b
+):
+    opened = asyncio.Event()
+    opened_urls = []
+
+    def fake_open(url):
+        opened_urls.append(url)
+        opened.set()
+        return True
+
+    mocker.patch("webbrowser.open", side_effect=fake_open)
+
+    task = asyncio.create_task(
+        client.request_signature(crypto_constants.FIXED_MESSAGE, timeout=5)
+    )
+
+    await asyncio.wait_for(opened.wait(), timeout=5)
+
+    parsed = urlparse(opened_urls[0])
+    base = f"{parsed.scheme}://{parsed.netloc}"
+
+    message = encode_defunct(text=crypto_constants.FIXED_MESSAGE)
+    sig_hex = test_account_b.sign_message(message).signature.hex()
+    payload = {
+        "address": test_account.address.lower(),
+        "signature": "0x" + sig_hex,
+    }
+
+    async with httpx.AsyncClient() as http:
+        await http.post(
+            f"{base}{parsed.path}/signature",
+            json=payload,
+            headers={"Origin": base},
+        )
+
+    with pytest.raises(ValueError):
+        await asyncio.wait_for(task, timeout=5)
