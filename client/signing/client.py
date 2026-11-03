@@ -12,6 +12,7 @@ import uvicorn
 from eth_account import Account
 from eth_account.messages import encode_defunct
 
+from client import utils
 from client.signing import server
 
 # --- Constants ---
@@ -51,7 +52,9 @@ async def request_signature(
         recovered = Account.recover_message(
             encode_defunct(text=message), signature=result["signature"]
         )
-        if recovered.lower() != result["address"].lower():
+        if utils.normalize_address(recovered) != utils.normalize_address(
+            result["address"]
+        ):
             raise ValueError("signature does not match address")
         return result
     finally:
