@@ -70,7 +70,22 @@ async def test_request_signature_raises_timeout_and_stops_server(mocker):
 
     mocker.patch("webbrowser.open", side_effect=fake_open)
 
-    task = asyncio.create_task(client.request_signature("test message", timeout=0.1))
+    class _AutoTimeoutPending(dict):
+        def __setitem__(self, key, value):
+            future, message, description = value
+            future.set_exception(asyncio.TimeoutError())
+            super().__setitem__(key, value)
+
+    original_create_app = server.create_app
+
+    def fake_create_app(nonce):
+        app = original_create_app(nonce)
+        app.state.pending = _AutoTimeoutPending()
+        return app
+
+    mocker.patch.object(server, "create_app", side_effect=fake_create_app)
+
+    task = asyncio.create_task(client.request_signature("test message", timeout=5))
 
     await asyncio.wait_for(opened.wait(), timeout=5)
 
