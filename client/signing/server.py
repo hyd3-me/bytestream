@@ -26,13 +26,17 @@ class SignaturePayload(BaseModel):
 
 
 class SignalingServer(uvicorn.Server):
-    def __init__(self, config: uvicorn.Config, started_event: asyncio.Event):
+    def __init__(self, config: uvicorn.Config):
         super().__init__(config)
-        self._started_event = started_event
+        self._started_event = asyncio.Event()
 
     async def startup(self, sockets=None):
         await super().startup(sockets)
         self._started_event.set()
+
+    async def wait_started(self) -> None:
+        """Wait until the server has bound its socket and is accepting connections."""
+        await self._started_event.wait()
 
 
 # --- Public API ---

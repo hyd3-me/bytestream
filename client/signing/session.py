@@ -32,7 +32,6 @@ class SignatureSession:
         self._nonce = secrets.token_urlsafe(32)
         self._app = server.create_app(self._nonce)
 
-        started = asyncio.Event()
         config = uvicorn.Config(
             self._app,
             host="127.0.0.1",
@@ -40,10 +39,10 @@ class SignatureSession:
             log_level="warning",
             access_log=False,
         )
-        self._uvicorn = server.SignalingServer(config, started)
+        self._uvicorn = server.SignalingServer(config)
         self._uvicorn_task = asyncio.create_task(self._uvicorn.serve())
 
-        await started.wait()
+        await self._uvicorn.wait_started()
         self._port = self._uvicorn.servers[0].sockets[0].getsockname()[1]
         return self
 
