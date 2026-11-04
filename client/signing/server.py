@@ -17,6 +17,8 @@ from pydantic import BaseModel, ValidationError
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
+PendingEntry = tuple[asyncio.Future, str, str]
+
 
 class SignaturePayload(BaseModel):
     address: str
@@ -36,19 +38,23 @@ class SignalingServer(uvicorn.Server):
 # --- Public API ---
 
 
-def create_app(nonce: str, message: str) -> tuple[FastAPI, asyncio.Future]:
+def create_app(nonce: str) -> FastAPI:
     app = FastAPI()
-    result_future: asyncio.Future = asyncio.get_event_loop().create_future()
+    app.state.pending: dict[str, PendingEntry] = {}
 
-    @app.get("/{path_nonce}", response_class=HTMLResponse)
-    async def serve_page(path_nonce: str):
-        if path_nonce != nonce:
+    @app.get("/{path_nonce}/sign/{req_id}", response_class=HTMLResponse)
+    async def serve_page(path_nonce: str, req_id: str):
+        if path_nonce != nonce or req_id not in app.state.pending:
             return HTMLResponse(status_code=404)
+        _, message, _ = app.state.pending[req_id]
         return f"<!DOCTYPE html><html><body><pre>{html.escape(message)}</pre></body></html>"
 
-    @app.post("/{path_nonce}/signature")
-    async def submit_signature(path_nonce: str, request: Request):
-        if path_nonce != nonce or result_future.done():
+    @app.post("/{path_nonce}/sign/{req_id}")
+    async def submit_signature(path_nonce: str, req_id: str, request: Request):
+        if path_nonce != nonce or req_id not in app.state.pending:
+            return HTMLResponse(status_code=404)
+        future, _, _ = app.state.pending[req_id]
+        if future.done():
             return HTMLResponse(status_code=404)
         host = request.headers.get("host", "")
         if urlparse("//" + host).hostname not in _LOOPBACK_HOSTS:
@@ -64,7 +70,8 @@ def create_app(nonce: str, message: str) -> tuple[FastAPI, asyncio.Future]:
             payload = SignaturePayload(**raw)
         except ValidationError:
             return HTMLResponse(status_code=422)
-        result_future.set_result(payload.model_dump())
+        future.set_result(payload.model_dump())
+        del app.state.pending[req_id]
         return {"status": "ok"}
 
-    return app, result_future
+    return app

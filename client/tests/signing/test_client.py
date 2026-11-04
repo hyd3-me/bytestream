@@ -48,7 +48,7 @@ async def test_request_signature_returns_result(mocker, test_account):
 
     async with httpx.AsyncClient() as http:
         response = await http.post(
-            f"{base}{parsed.path}/signature",
+            f"{base}{parsed.path}",
             json=payload,
             headers={"Origin": base},
         )
@@ -70,17 +70,7 @@ async def test_request_signature_raises_timeout_and_stops_server(mocker):
 
     mocker.patch("webbrowser.open", side_effect=fake_open)
 
-    original_create_app = server.create_app
-
-    def fake_create_app(nonce, message):
-        app, _ = original_create_app(nonce, message)
-        bad_future = asyncio.Future()
-        bad_future.set_exception(asyncio.TimeoutError())
-        return app, bad_future
-
-    mocker.patch.object(server, "create_app", side_effect=fake_create_app)
-
-    task = asyncio.create_task(client.request_signature("test message", timeout=5))
+    task = asyncio.create_task(client.request_signature("test message", timeout=0.1))
 
     await asyncio.wait_for(opened.wait(), timeout=5)
 
@@ -94,7 +84,7 @@ async def test_request_signature_raises_timeout_and_stops_server(mocker):
     async with httpx.AsyncClient() as http:
         with pytest.raises(httpx.ConnectError):
             await http.post(
-                f"{base}{parsed.path}/signature",
+                f"{base}{parsed.path}",
                 json=payload,
                 headers={"Origin": base},
             )
@@ -132,7 +122,7 @@ async def test_request_signature_rejects_invalid_signature(
 
     async with httpx.AsyncClient() as http:
         await http.post(
-            f"{base}{parsed.path}/signature",
+            f"{base}{parsed.path}",
             json=payload,
             headers={"Origin": base},
         )

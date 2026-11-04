@@ -27,7 +27,11 @@ async def request_signature(
     timeout: int = DEFAULT_SIGNATURE_TIMEOUT_SECONDS,
 ) -> dict:
     nonce = secrets.token_urlsafe(32)
-    app, result_future = server.create_app(nonce, message)
+    app = server.create_app(nonce)
+
+    req_id = secrets.token_urlsafe(16)
+    future = asyncio.get_running_loop().create_future()
+    app.state.pending[req_id] = (future, message, "")
 
     started = asyncio.Event()
     config = uvicorn.Config(
@@ -44,11 +48,11 @@ async def request_signature(
         await started.wait()
 
         port = uvicorn_server.servers[0].sockets[0].getsockname()[1]
-        url = f"http://127.0.0.1:{port}/{nonce}"
+        url = f"http://127.0.0.1:{port}/{nonce}/sign/{req_id}"
         if not webbrowser.open(url):
             print(f"Open in browser: {url}")
 
-        result = await asyncio.wait_for(result_future, timeout=timeout)
+        result = await asyncio.wait_for(future, timeout=timeout)
         recovered = Account.recover_message(
             encode_defunct(text=message), signature=result["signature"]
         )
@@ -58,5 +62,6 @@ async def request_signature(
             raise ValueError("signature does not match address")
         return result
     finally:
+        app.state.pending.pop(req_id, None)
         uvicorn_server.should_exit = True
         await server_task
