@@ -38,14 +38,18 @@ def build_canonical(base_package: dict) -> str:
     return json.dumps(base_package, sort_keys=True, separators=(",", ":"))
 
 
+def attach_signature(base_package: dict, signature_bytes: bytes) -> dict:
+    return {
+        **base_package,
+        "eth_signature": base64.b64encode(signature_bytes).decode("ascii"),
+    }
+
+
 def sign_key_package(eth_account, base_package: dict) -> dict:
     canonical = build_canonical(base_package)
     message = encode_defunct(text=canonical)
     signature = eth_account.sign_message(message).signature
-    return {
-        **base_package,
-        "eth_signature": base64.b64encode(signature).decode("ascii"),
-    }
+    return attach_signature(base_package, signature)
 
 
 def verify_key_package(package: dict) -> bool:
