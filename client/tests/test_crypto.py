@@ -397,6 +397,15 @@ def test_sign_key_package_adds_eth_signature(
     assert signed_package["master_key_id"] == base_package["master_key_id"]
 
 
+def test_build_canonical_returns_sorted_json_without_whitespace():
+    base = {"b": 2, "a": 1, "c": "x"}
+
+    canonical = package_ops.build_canonical(base)
+
+    assert isinstance(canonical, str)
+    assert canonical == '{"a":1,"b":2,"c":"x"}'
+
+
 def test_verify_key_package_exists():
     assert hasattr(package_ops, "verify_key_package")
     assert callable(package_ops.verify_key_package)
