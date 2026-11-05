@@ -34,8 +34,12 @@ def build_key_package(
     }
 
 
+def build_canonical(base_package: dict) -> str:
+    return json.dumps(base_package, sort_keys=True, separators=(",", ":"))
+
+
 def sign_key_package(eth_account, base_package: dict) -> dict:
-    canonical = json.dumps(base_package, sort_keys=True, separators=(",", ":"))
+    canonical = build_canonical(base_package)
     message = encode_defunct(text=canonical)
     signature = eth_account.sign_message(message).signature
     return {
