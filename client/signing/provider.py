@@ -20,6 +20,12 @@ class SignatureProvider(ABC):
         this contract and do not re-normalize.
         """
 
+    async def __aenter__(self) -> "SignatureProvider":
+        return self
+
+    async def __aexit__(self, *exc) -> None:
+        pass
+
 
 class LocalSignerProvider(SignatureProvider):
     def __init__(self, account):
