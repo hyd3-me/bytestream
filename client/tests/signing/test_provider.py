@@ -26,3 +26,12 @@ async def test_local_signer_provider_signs_message(test_account):
         encode_defunct(text=message), signature=signature
     )
     assert recovered.lower() == address
+
+
+@pytest.mark.asyncio
+async def test_local_signer_provider_works_as_context_manager(test_account):
+    async with provider_module.LocalSignerProvider(test_account) as p:
+        assert isinstance(p, provider_module.SignatureProvider)
+        address, signature = await p.sign("test message")
+        assert address == test_account.address.lower()
+        assert isinstance(signature, bytes)
