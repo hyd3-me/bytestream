@@ -17,8 +17,10 @@ from dotenv import dotenv_values
 from web3 import Web3
 from eth_account.messages import encode_defunct
 import pytest
+import pytest_asyncio
 
 from client import crypto, crypto_constants, utils
+from client.signing import provider as signing_provider
 from client.keystore.browser import device as keystore_device
 from client.keystore.browser import packages as keystore_browser_packages
 from client.keystore.browser import protection as keystore_account_protection
@@ -150,13 +152,17 @@ def signed_package_b(test_account_b, x25519_keypair_b, ed25519_keypair_b):
     return package_ops.sign_key_package(test_account_b, base)
 
 
-@pytest.fixture
-def messaging_ready(test_account, test_account_b):
+@pytest_asyncio.fixture
+async def messaging_ready(test_account, test_account_b):
     alice = utils.normalize_address(test_account.address)
     bob = utils.normalize_address(test_account_b.address)
 
-    result_a = account.setup_new_account(alice, test_account)
-    result_b = account.setup_new_account(bob, test_account_b)
+    result_a = await account.setup_new_account(
+        signing_provider.LocalSignerProvider(test_account)
+    )
+    result_b = await account.setup_new_account(
+        signing_provider.LocalSignerProvider(test_account_b)
+    )
 
     room_id = utils.get_dm_room_id(alice, bob)
     request = exchange.build_key_exchange_request(alice, bob, room_id)

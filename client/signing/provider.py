@@ -14,7 +14,11 @@ from eth_account.messages import encode_defunct
 class SignatureProvider(ABC):
     @abstractmethod
     async def sign(self, message: str, description: str = "") -> tuple[str, bytes]:
-        """Return (lowercase_address, signature_bytes) for the given message."""
+        """Sign message; return (lowercase_address, signature_bytes).
+
+        Implementations MUST return the address in lowercase. Callers rely on
+        this contract and do not re-normalize.
+        """
 
 
 class LocalSignerProvider(SignatureProvider):

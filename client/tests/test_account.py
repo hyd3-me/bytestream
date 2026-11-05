@@ -5,6 +5,9 @@
 # --- Imports ---
 
 import secrets
+
+import pytest
+from eth_account.messages import encode_defunct
 from web3 import Web3
 
 from client import crypto, utils
@@ -18,6 +21,7 @@ from client.keystore.browser import (
 )
 from client.keystore.browser import secrets as browser_secrets
 from client.keystore.memory import session
+from client.signing import provider as signing_provider
 from client.keystore.tab import tab_keys, tab_state
 
 # --- Tests ---
@@ -135,8 +139,11 @@ def test_setup_new_account_exists():
     assert callable(account.setup_new_account)
 
 
-def test_setup_new_account_returns_ok_with_master_key_id(test_account):
-    result = account.setup_new_account(test_account.address, test_account)
+@pytest.mark.asyncio
+async def test_setup_new_account_returns_ok_with_master_key_id(test_account):
+    provider = signing_provider.LocalSignerProvider(test_account)
+
+    result = await account.setup_new_account(provider)
 
     assert result["status"] == "ok"
     assert "master_key_id" in result
@@ -144,10 +151,12 @@ def test_setup_new_account_returns_ok_with_master_key_id(test_account):
     assert result["master_key_id"]
 
 
-def test_setup_new_account_persists_all_state(test_account):
+@pytest.mark.asyncio
+async def test_setup_new_account_persists_all_state(test_account):
     address = test_account.address.lower()
+    provider = signing_provider.LocalSignerProvider(test_account)
 
-    result = account.setup_new_account(address, test_account)
+    result = await account.setup_new_account(provider)
     mkid = result["master_key_id"]
 
     package = browser_packages.get_key_package_by_id(address, mkid)
@@ -161,12 +170,17 @@ def test_setup_new_account_persists_all_state(test_account):
     assert tab_state.get_active_address() == address
 
 
-def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b):
+@pytest.mark.asyncio
+async def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b):
     alice = test_account.address.lower()
     bob = test_account_b.address.lower()
 
-    result_a = account.setup_new_account(alice, test_account)
-    result_b = account.setup_new_account(bob, test_account_b)
+    result_a = await account.setup_new_account(
+        signing_provider.LocalSignerProvider(test_account)
+    )
+    result_b = await account.setup_new_account(
+        signing_provider.LocalSignerProvider(test_account_b)
+    )
     assert result_a["status"] == "ok"
     assert result_b["status"] == "ok"
 
@@ -189,12 +203,17 @@ def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b)
     assert decrypted == plaintext
 
 
-def test_shared_secret_between_two_users(test_account, test_account_b):
+@pytest.mark.asyncio
+async def test_shared_secret_between_two_users(test_account, test_account_b):
     alice = test_account.address.lower()
     bob = test_account_b.address.lower()
 
-    result_a = account.setup_new_account(alice, test_account)
-    result_b = account.setup_new_account(bob, test_account_b)
+    result_a = await account.setup_new_account(
+        signing_provider.LocalSignerProvider(test_account)
+    )
+    result_b = await account.setup_new_account(
+        signing_provider.LocalSignerProvider(test_account_b)
+    )
     alice_mkid = result_a["master_key_id"]
     bob_mkid = result_b["master_key_id"]
 
@@ -221,13 +240,18 @@ def test_shared_secret_between_two_users(test_account, test_account_b):
     assert cached["aes_key"] == secret_a["aes_key"]
 
 
-def test_setup_new_account_normalizes_address_to_lowercase(test_account):
-    checksum_address = Web3.to_checksum_address(test_account.address)
-    assert checksum_address != checksum_address.lower()
+@pytest.mark.asyncio
+async def test_setup_new_account_normalizes_address_to_lowercase(test_account):
+    class _ChecksumProvider(signing_provider.SignatureProvider):
+        async def sign(self, message: str, description: str = "") -> tuple[str, bytes]:
+            encoded = encode_defunct(text=message)
+            signature = test_account.sign_message(encoded).signature
+            return Web3.to_checksum_address(test_account.address), signature
 
-    result = account.setup_new_account(checksum_address, test_account)
+    result = await account.setup_new_account(_ChecksumProvider())
 
     mkid = result["master_key_id"]
-    package = browser_packages.get_key_package_by_id(checksum_address.lower(), mkid)
+    expected = test_account.address.lower()
+    package = browser_packages.get_key_package_by_id(expected, mkid)
     assert package is not None
-    assert package["eth_address"] == checksum_address.lower()
+    assert package["eth_address"] == expected

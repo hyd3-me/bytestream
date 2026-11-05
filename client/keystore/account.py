@@ -7,14 +7,15 @@
 import secrets
 
 import client.crypto as crypto
+import client.crypto_constants as crypto_constants
 import client.utils as utils
-import client.wallet as wallet
 from client.keystore import at_rest
 from client.protocol import package_ops
 from client.keystore.browser import packages as browser_packages
 from client.keystore.browser import device, protection, recovery
 from client.keystore.memory import session
 from client.keystore.tab import tab_keys, tab_state
+from client.signing import provider as signing_provider
 
 # --- Public API ---
 
@@ -67,17 +68,31 @@ def unlock_account(eth_address: str, pin: str | None = None) -> dict:
     return {"status": "ok", "master_key_id": master_key_id}
 
 
-def setup_new_account(eth_address: str, signer) -> dict:
-    eth_address = utils.normalize_address(eth_address)
-    signature = wallet.sign_fixed_message(signer)
-    master_key = crypto.derive_master_key(signature)
+async def setup_new_account(provider: signing_provider.SignatureProvider) -> dict:
+    address, master_key_signature = await provider.sign(
+        crypto_constants.FIXED_MESSAGE,
+        crypto_constants.MASTER_KEY_SIGNATURE_DESCRIPTION,
+    )
+    eth_address = utils.normalize_address(address)
+
+    master_key = crypto.derive_master_key(master_key_signature)
     _, x25519_public = crypto.derive_x25519_keypair(master_key)
     _, ed25519_public = crypto.derive_ed25519_keypair(master_key)
 
     base_package = package_ops.build_key_package(
         eth_address, x25519_public, ed25519_public
     )
-    signed_package = package_ops.sign_key_package(signer, base_package)
+    canonical = package_ops.build_canonical(base_package)
+    package_signer_address, package_signature = await provider.sign(
+        canonical,
+        crypto_constants.PACKAGE_SIGNATURE_DESCRIPTION,
+    )
+    if utils.normalize_address(package_signer_address) != eth_address:
+        raise ValueError(
+            f"second signature is from {package_signer_address}, "
+            f"expected {eth_address}"
+        )
+    signed_package = package_ops.attach_signature(base_package, package_signature)
     master_key_id = signed_package["master_key_id"]
 
     device_key = device.get_or_create_device_key()
