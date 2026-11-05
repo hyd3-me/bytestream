@@ -190,3 +190,13 @@ async def test_signaling_server_sets_event_on_startup():
     finally:
         signaling.should_exit = True
         await task
+
+
+@pytest.mark.asyncio
+async def test_serve_page_includes_description(signature_client, register_request):
+    req_id, _ = register_request(message="Test message", description="Test description")
+    response = await signature_client.get(f"/test-nonce/sign/{req_id}")
+
+    assert response.status_code == 200
+    assert "Test description" in response.text
+    assert "Test message" in response.text
