@@ -50,8 +50,13 @@ def create_app(nonce: str) -> FastAPI:
     async def serve_page(path_nonce: str, req_id: str):
         if path_nonce != nonce or req_id not in app.state.pending:
             return HTMLResponse(status_code=404)
-        _, message, _ = app.state.pending[req_id]
-        return f"<!DOCTYPE html><html><body><pre>{html.escape(message)}</pre></body></html>"
+        _, message, description = app.state.pending[req_id]
+        return (
+            f"<!DOCTYPE html><html><body>"
+            f"<h1>{html.escape(description)}</h1>"
+            f"<pre>{html.escape(message)}</pre>"
+            f"</body></html>"
+        )
 
     @app.post("/{path_nonce}/sign/{req_id}")
     async def submit_signature(path_nonce: str, req_id: str, request: Request):
