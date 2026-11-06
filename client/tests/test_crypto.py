@@ -18,6 +18,7 @@ from client.keystore.browser import packages as browser_packages
 from client.keystore.memory import session
 from client.keystore.tab import tab_state
 from client.keystore.browser import secrets as keystore_secrets
+from client.tests import helpers
 
 # --- Tests ---
 
@@ -369,34 +370,6 @@ def test_build_key_package_returns_base_package_without_signature(
     assert "eth_signature" not in package
 
 
-def test_sign_key_package_exists():
-    assert hasattr(package_ops, "sign_key_package")
-    assert callable(package_ops.sign_key_package)
-
-
-def test_sign_key_package_adds_eth_signature(
-    test_account, x25519_keypair, ed25519_keypair
-):
-    _, x_pub = x25519_keypair
-    _, e_pub = ed25519_keypair
-
-    base_package = package_ops.build_key_package(
-        test_account.address.lower(),
-        x_pub,
-        e_pub,
-    )
-
-    signed_package = package_ops.sign_key_package(test_account, base_package)
-
-    assert "eth_signature" in signed_package
-    assert isinstance(signed_package["eth_signature"], str)
-    assert signed_package["eth_signature"]
-    assert signed_package["eth_address"] == base_package["eth_address"]
-    assert signed_package["x25519_public_key"] == base_package["x25519_public_key"]
-    assert signed_package["ed25519_public_key"] == base_package["ed25519_public_key"]
-    assert signed_package["master_key_id"] == base_package["master_key_id"]
-
-
 def test_build_canonical_returns_sorted_json_without_whitespace():
     base = {"b": 2, "a": 1, "c": "x"}
 
@@ -422,7 +395,8 @@ def test_verify_key_package_exists():
     assert callable(package_ops.verify_key_package)
 
 
-def test_verify_key_package_accepts_valid_package(
+@pytest.mark.asyncio
+async def test_verify_key_package_accepts_valid_package(
     test_account, x25519_keypair, ed25519_keypair
 ):
     _, x_pub = x25519_keypair
@@ -434,12 +408,13 @@ def test_verify_key_package_accepts_valid_package(
         e_pub,
     )
 
-    signed_package = package_ops.sign_key_package(test_account, base_package)
+    signed_package = await helpers.sign_package(test_account, base_package)
 
     assert package_ops.verify_key_package(signed_package) is True
 
 
-def test_verify_key_package_rejects_tampered_address(
+@pytest.mark.asyncio
+async def test_verify_key_package_rejects_tampered_address(
     test_account, x25519_keypair, ed25519_keypair
 ):
     _, x_pub = x25519_keypair
@@ -450,7 +425,7 @@ def test_verify_key_package_rejects_tampered_address(
         x_pub,
         e_pub,
     )
-    signed_package = package_ops.sign_key_package(test_account, base_package)
+    signed_package = await helpers.sign_package(test_account, base_package)
 
     tampered = dict(signed_package)
     tampered["eth_address"] = "0xdeadbeef"
@@ -797,7 +772,8 @@ def test_ensure_peer_key_package_normalizes_peer_address(
     assert result["package"]["eth_address"] == test_account_b.address.lower().lower()
 
 
-def test_handle_key_exchange_request_rejects_checksum_sender(
+@pytest.mark.asyncio
+async def test_handle_key_exchange_request_rejects_checksum_sender(
     test_account, test_account_b, x25519_keypair_b, ed25519_keypair_b
 ):
     checksum_sender = Web3.to_checksum_address(test_account_b.address)
@@ -805,7 +781,7 @@ def test_handle_key_exchange_request_rejects_checksum_sender(
     _, x_pub = x25519_keypair_b
     _, e_pub = ed25519_keypair_b
     base = package_ops.build_key_package(checksum_sender, x_pub, e_pub)
-    checksum_package = package_ops.sign_key_package(test_account_b, base)
+    checksum_package = await helpers.sign_package(test_account_b, base)
 
     message = {
         "type": "key_exchange_request",
@@ -822,7 +798,8 @@ def test_handle_key_exchange_request_rejects_checksum_sender(
     assert result == {}
 
 
-def test_handle_key_exchange_response_rejects_checksum_sender(
+@pytest.mark.asyncio
+async def test_handle_key_exchange_response_rejects_checksum_sender(
     test_account, test_account_b, x25519_keypair_a, ed25519_keypair_a
 ):
     checksum_sender = Web3.to_checksum_address(test_account.address)
@@ -831,7 +808,7 @@ def test_handle_key_exchange_response_rejects_checksum_sender(
     _, x_pub = x25519_keypair_a
     _, e_pub = ed25519_keypair_a
     base = package_ops.build_key_package(checksum_sender, x_pub, e_pub)
-    checksum_package = package_ops.sign_key_package(test_account, base)
+    checksum_package = await helpers.sign_package(test_account, base)
 
     response = {
         "type": "key_exchange_response",

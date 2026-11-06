@@ -7,8 +7,6 @@
 import base64
 import json
 
-from eth_account.messages import encode_defunct
-
 import app.auth.security as auth_security
 
 import client.crypto as crypto
@@ -43,13 +41,6 @@ def attach_signature(base_package: dict, signature_bytes: bytes) -> dict:
         **base_package,
         "eth_signature": base64.b64encode(signature_bytes).decode("ascii"),
     }
-
-
-def sign_key_package(eth_account, base_package: dict) -> dict:
-    canonical = build_canonical(base_package)
-    message = encode_defunct(text=canonical)
-    signature = eth_account.sign_message(message).signature
-    return attach_signature(base_package, signature)
 
 
 def verify_key_package(package: dict) -> bool:

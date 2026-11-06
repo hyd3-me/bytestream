@@ -13,7 +13,7 @@ from client import utils
 from client.keystore import account
 from client.keystore.browser import secrets as browser_secrets
 from client.protocol import exchange, message
-from client.signing import provider as signing_provider
+from client.tests import helpers
 
 # --- Tests ---
 
@@ -25,9 +25,9 @@ async def test_full_message_cycle_over_websocket(
     alice = test_account.address.lower()
     bob = test_account_b.address.lower()
 
-    async with signing_provider.LocalSignerProvider(test_account) as provider_a:
+    async with helpers.LocalSignerProvider(test_account) as provider_a:
         await account.setup_new_account(provider_a)
-    async with signing_provider.LocalSignerProvider(test_account_b) as provider_b:
+    async with helpers.LocalSignerProvider(test_account_b) as provider_b:
         await account.setup_new_account(provider_b)
 
     room_id = utils.get_dm_room_id(alice, bob)

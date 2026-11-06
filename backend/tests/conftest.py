@@ -19,7 +19,6 @@ import socketio
 import uvicorn
 from asgi_lifespan import LifespanManager
 from dotenv import load_dotenv, dotenv_values
-from eth_account.messages import encode_defunct
 from httpx import ASGITransport, AsyncClient
 from web3 import Web3
 
@@ -36,8 +35,9 @@ sys.path.insert(0, str(backend_dir))
 TEST_REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/1")
 os.environ["REDIS_URL"] = TEST_REDIS_URL
 
-from client import crypto, wallet
+from client import crypto, crypto_constants
 from client.protocol import package_ops
+from client.tests import helpers
 from main import app, fastapi_app
 from app.core.config import get_settings
 from app.core.redis import get_redis
@@ -90,14 +90,15 @@ async def live_server():
 @pytest_asyncio.fixture
 async def auth_client_factory(live_server):
     async def _create(signer):
-        signature = wallet.sign_fixed_message(signer)
+        async with helpers.LocalSignerProvider(signer) as provider:
+            _, signature = await provider.sign(crypto_constants.FIXED_MESSAGE)
         master_key = crypto.derive_master_key(signature)
         _, x_pub = crypto.derive_x25519_keypair(master_key)
         ed_priv, ed_pub = crypto.derive_ed25519_keypair(master_key)
 
         address = signer.address.lower()
         base_package = package_ops.build_key_package(address, x_pub, ed_pub)
-        signed_package = package_ops.sign_key_package(signer, base_package)
+        signed_package = await helpers.sign_package(signer, base_package)
 
         sio = socketio.AsyncClient()
 

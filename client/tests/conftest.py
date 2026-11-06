@@ -21,6 +21,7 @@ import pytest_asyncio
 
 from client import crypto, crypto_constants, utils
 from client.signing import provider as signing_provider
+from client.tests import helpers
 from client.keystore.browser import device as keystore_device
 from client.keystore.browser import packages as keystore_browser_packages
 from client.keystore.browser import protection as keystore_account_protection
@@ -108,13 +109,13 @@ def ed25519_keypair(master_key):
     return crypto.derive_ed25519_keypair(master_key)
 
 
-@pytest.fixture
-def signed_package(test_account, x25519_keypair_a, ed25519_keypair_a):
+@pytest_asyncio.fixture
+async def signed_package(test_account, x25519_keypair_a, ed25519_keypair_a):
     _, x_pub = x25519_keypair_a
     _, e_pub = ed25519_keypair_a
     address = utils.normalize_address(test_account.address)
     base = package_ops.build_key_package(address, x_pub, e_pub)
-    return package_ops.sign_key_package(test_account, base)
+    return await helpers.sign_package(test_account, base)
 
 
 @pytest.fixture(autouse=True)
@@ -143,13 +144,13 @@ def _clear_crypto_state():
     keystore_tab_state._active_address = None
 
 
-@pytest.fixture
-def signed_package_b(test_account_b, x25519_keypair_b, ed25519_keypair_b):
+@pytest_asyncio.fixture
+async def signed_package_b(test_account_b, x25519_keypair_b, ed25519_keypair_b):
     _, x_pub = x25519_keypair_b
     _, e_pub = ed25519_keypair_b
     address = utils.normalize_address(test_account_b.address)
     base = package_ops.build_key_package(address, x_pub, e_pub)
-    return package_ops.sign_key_package(test_account_b, base)
+    return await helpers.sign_package(test_account_b, base)
 
 
 @pytest_asyncio.fixture
@@ -157,9 +158,9 @@ async def messaging_ready(test_account, test_account_b):
     alice = utils.normalize_address(test_account.address)
     bob = utils.normalize_address(test_account_b.address)
 
-    async with signing_provider.LocalSignerProvider(test_account) as provider_a:
+    async with helpers.LocalSignerProvider(test_account) as provider_a:
         result_a = await account.setup_new_account(provider_a)
-    async with signing_provider.LocalSignerProvider(test_account_b) as provider_b:
+    async with helpers.LocalSignerProvider(test_account_b) as provider_b:
         result_b = await account.setup_new_account(provider_b)
 
     room_id = utils.get_dm_room_id(alice, bob)

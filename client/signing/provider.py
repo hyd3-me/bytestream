@@ -6,8 +6,6 @@
 
 from abc import ABC, abstractmethod
 
-from eth_account.messages import encode_defunct
-
 from client.signing import session as signing_session
 
 # --- Public API ---
@@ -27,16 +25,6 @@ class SignatureProvider(ABC):
 
     async def __aexit__(self, *exc) -> None:
         pass
-
-
-class LocalSignerProvider(SignatureProvider):
-    def __init__(self, account):
-        self._account = account
-
-    async def sign(self, message: str, description: str = "") -> tuple[str, bytes]:
-        encoded = encode_defunct(text=message)
-        signature = self._account.sign_message(encoded).signature
-        return self._account.address.lower(), signature
 
 
 class BrowserSignatureProvider(SignatureProvider):
