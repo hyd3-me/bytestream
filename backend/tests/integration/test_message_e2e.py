@@ -25,10 +25,10 @@ async def test_full_message_cycle_over_websocket(
     alice = test_account.address.lower()
     bob = test_account_b.address.lower()
 
-    await account.setup_new_account(signing_provider.LocalSignerProvider(test_account))
-    await account.setup_new_account(
-        signing_provider.LocalSignerProvider(test_account_b)
-    )
+    async with signing_provider.LocalSignerProvider(test_account) as provider_a:
+        await account.setup_new_account(provider_a)
+    async with signing_provider.LocalSignerProvider(test_account_b) as provider_b:
+        await account.setup_new_account(provider_b)
 
     room_id = utils.get_dm_room_id(alice, bob)
     request = exchange.build_key_exchange_request(alice, bob, room_id)

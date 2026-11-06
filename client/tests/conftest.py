@@ -157,12 +157,10 @@ async def messaging_ready(test_account, test_account_b):
     alice = utils.normalize_address(test_account.address)
     bob = utils.normalize_address(test_account_b.address)
 
-    result_a = await account.setup_new_account(
-        signing_provider.LocalSignerProvider(test_account)
-    )
-    result_b = await account.setup_new_account(
-        signing_provider.LocalSignerProvider(test_account_b)
-    )
+    async with signing_provider.LocalSignerProvider(test_account) as provider_a:
+        result_a = await account.setup_new_account(provider_a)
+    async with signing_provider.LocalSignerProvider(test_account_b) as provider_b:
+        result_b = await account.setup_new_account(provider_b)
 
     room_id = utils.get_dm_room_id(alice, bob)
     request = exchange.build_key_exchange_request(alice, bob, room_id)

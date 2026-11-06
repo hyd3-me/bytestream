@@ -141,9 +141,8 @@ def test_setup_new_account_exists():
 
 @pytest.mark.asyncio
 async def test_setup_new_account_returns_ok_with_master_key_id(test_account):
-    provider = signing_provider.LocalSignerProvider(test_account)
-
-    result = await account.setup_new_account(provider)
+    async with signing_provider.LocalSignerProvider(test_account) as provider:
+        result = await account.setup_new_account(provider)
 
     assert result["status"] == "ok"
     assert "master_key_id" in result
@@ -154,9 +153,8 @@ async def test_setup_new_account_returns_ok_with_master_key_id(test_account):
 @pytest.mark.asyncio
 async def test_setup_new_account_persists_all_state(test_account):
     address = test_account.address.lower()
-    provider = signing_provider.LocalSignerProvider(test_account)
-
-    result = await account.setup_new_account(provider)
+    async with signing_provider.LocalSignerProvider(test_account) as provider:
+        result = await account.setup_new_account(provider)
     mkid = result["master_key_id"]
 
     package = browser_packages.get_key_package_by_id(address, mkid)
@@ -175,12 +173,10 @@ async def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_acco
     alice = test_account.address.lower()
     bob = test_account_b.address.lower()
 
-    result_a = await account.setup_new_account(
-        signing_provider.LocalSignerProvider(test_account)
-    )
-    result_b = await account.setup_new_account(
-        signing_provider.LocalSignerProvider(test_account_b)
-    )
+    async with signing_provider.LocalSignerProvider(test_account) as provider_a:
+        result_a = await account.setup_new_account(provider_a)
+    async with signing_provider.LocalSignerProvider(test_account_b) as provider_b:
+        result_b = await account.setup_new_account(provider_b)
     assert result_a["status"] == "ok"
     assert result_b["status"] == "ok"
 
@@ -208,12 +204,10 @@ async def test_shared_secret_between_two_users(test_account, test_account_b):
     alice = test_account.address.lower()
     bob = test_account_b.address.lower()
 
-    result_a = await account.setup_new_account(
-        signing_provider.LocalSignerProvider(test_account)
-    )
-    result_b = await account.setup_new_account(
-        signing_provider.LocalSignerProvider(test_account_b)
-    )
+    async with signing_provider.LocalSignerProvider(test_account) as provider_a:
+        result_a = await account.setup_new_account(provider_a)
+    async with signing_provider.LocalSignerProvider(test_account_b) as provider_b:
+        result_b = await account.setup_new_account(provider_b)
     alice_mkid = result_a["master_key_id"]
     bob_mkid = result_b["master_key_id"]
 
