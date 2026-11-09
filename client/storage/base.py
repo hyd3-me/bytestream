@@ -11,17 +11,17 @@ from abc import ABC, abstractmethod
 
 class Storage(ABC):
     @abstractmethod
-    def get(self, key: str) -> bytes | None:
+    async def get(self, key: str) -> bytes | None:
         pass
 
     @abstractmethod
-    def set(self, key: str, value: bytes) -> None:
+    async def set(self, key: str, value: bytes) -> None:
         pass
 
     @abstractmethod
-    def delete(self, key: str) -> None:
+    async def delete(self, key: str) -> None:
         pass
 
     @abstractmethod
-    def keys(self, prefix: str) -> list[str]:
+    async def keys(self, prefix: str) -> list[str]:
         pass
