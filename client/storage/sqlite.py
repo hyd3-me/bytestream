@@ -11,6 +11,7 @@ import sqlite3
 
 from client.storage.base import Storage
 
+
 class SQLiteStorage(Storage):
     def __init__(self, db_path: str):
         self._conn = sqlite3.connect(db_path)
@@ -34,7 +35,11 @@ class SQLiteStorage(Storage):
         return row[0]
 
     def delete(self, key: str) -> None:
-        pass
+        self._conn.execute("DELETE FROM storage WHERE key = ?", (key,))
+        self._conn.commit()
 
     def keys(self, prefix: str) -> list[str]:
-        pass
+        cursor = self._conn.execute(
+            "SELECT key FROM storage WHERE key LIKE ?", (f"{prefix}%",)
+        )
+        return [row[0] for row in cursor.fetchall()]
