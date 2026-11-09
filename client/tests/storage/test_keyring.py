@@ -22,3 +22,11 @@ def test_save_device_key_calls_keyring_set_password(mocker):
     assert args[0] == "bytestream"
     assert args[1] == "device_key"
     assert isinstance(args[2], str)
+
+
+def test_load_device_key_decodes_base64_from_keyring(mocker):
+    mocker.patch("keyring.get_password", return_value="AQI=")
+
+    result = keyring.load_device_key()
+
+    assert result == b"\x01\x02"
