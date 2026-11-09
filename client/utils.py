@@ -23,3 +23,7 @@ def is_valid_eth_address(address: str) -> bool:
 
 def is_valid_eth_address(address: str) -> bool:
     return Web3.is_address(address)
+
+
+def to_b64(data: bytes) -> str:
+    pass

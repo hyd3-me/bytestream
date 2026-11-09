@@ -58,3 +58,8 @@ def test_is_valid_eth_address_invalid():
     assert utils.is_valid_eth_address("0x" + "1" * 39) is False
     assert utils.is_valid_eth_address("0x" + "g" * 40) is False
     assert utils.is_valid_eth_address("0x" + "1" * 41) is False
+
+
+def test_to_b64_encodes_bytes_to_base64_string():
+    from client.utils import to_b64
+    assert to_b64(b"\x01\x02") == "AQI="
