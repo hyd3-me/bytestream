@@ -25,3 +25,9 @@ class Storage(ABC):
     @abstractmethod
     async def keys(self, prefix: str) -> list[str]:
         pass
+
+    async def __aenter__(self) -> "Storage":
+        return self
+
+    async def __aexit__(self, *exc) -> None:
+        pass
