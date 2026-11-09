@@ -32,4 +32,4 @@ def to_b64(data: bytes) -> str:
 
 
 def from_b64(data: str) -> bytes:
-    pass
+    return base64.b64decode(data)
