@@ -22,4 +22,7 @@ def save_device_key(device_key: bytes) -> None:
 
 
 def load_device_key() -> bytes | None:
-    pass
+    encoded = keyring.get_password(SERVICE_NAME, USERNAME)
+    if encoded is None:
+        return None
+    return base64.b64decode(encoded)
