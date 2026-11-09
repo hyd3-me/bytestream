@@ -16,9 +16,13 @@ USERNAME = "device_key"
 # --- Public API ---
 
 
-def save_device_key(device_key: bytes) -> None:
+def _validate_device_key(device_key: bytes) -> None:
     if not isinstance(device_key, bytes) or len(device_key) != 32:
         raise ValueError("device_key must be exactly 32 bytes")
+
+
+def save_device_key(device_key: bytes) -> None:
+    _validate_device_key(device_key)
     encoded = utils.to_b64(device_key)
     keyring.set_password(SERVICE_NAME, USERNAME, encoded)
 
