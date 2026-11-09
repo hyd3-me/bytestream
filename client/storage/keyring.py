@@ -4,9 +4,9 @@
 
 # --- Imports ---
 
-import base64
-
 import keyring
+
+from client import utils
 
 # --- Constants ---
 
@@ -17,12 +17,12 @@ USERNAME = "device_key"
 
 
 def save_device_key(device_key: bytes) -> None:
-    encoded = base64.b64encode(device_key).decode("ascii")
+    encoded = utils.to_b64(device_key)
     keyring.set_password(SERVICE_NAME, USERNAME, encoded)
 
 
 def load_device_key() -> bytes | None:
-    encoded = keyring.get_password(SERVICE_NAME, USERNAME)
-    if encoded is None:
+    raw = keyring.get_password(SERVICE_NAME, USERNAME)
+    if raw is None:
         return None
-    return base64.b64decode(encoded)
+    return utils.from_b64(raw)
