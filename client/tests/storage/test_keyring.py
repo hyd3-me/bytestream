@@ -1,0 +1,24 @@
+"""Tests for keyring storage."""
+
+# path: client/tests/storage/test_keyring.py
+
+# --- Imports ---
+
+import pytest
+
+from client.storage import keyring
+
+# --- Tests ---
+
+
+def test_save_device_key_calls_keyring_set_password(mocker):
+    mock_set = mocker.patch("keyring.set_password")
+    device_key = b"\x01" * 32
+
+    keyring.save_device_key(device_key)
+
+    mock_set.assert_called_once()
+    args = mock_set.call_args.args
+    assert args[0] == "bytestream"
+    assert args[1] == "device_key"
+    assert isinstance(args[2], str)
