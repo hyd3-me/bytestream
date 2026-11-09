@@ -2,6 +2,8 @@
 
 # path: client/utils.py
 
+import base64
+
 from web3 import Web3
 
 # --- Public API ---
@@ -26,4 +28,4 @@ def is_valid_eth_address(address: str) -> bool:
 
 
 def to_b64(data: bytes) -> str:
-    pass
+    return base64.b64encode(data).decode("ascii")
