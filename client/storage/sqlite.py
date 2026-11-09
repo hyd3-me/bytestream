@@ -9,7 +9,9 @@ import sqlite3
 # --- Public API ---
 
 
-class SQLiteStorage:
+from client.storage.base import Storage
+
+class SQLiteStorage(Storage):
     def __init__(self, db_path: str):
         self._conn = sqlite3.connect(db_path)
         self._conn.execute(
@@ -30,3 +32,9 @@ class SQLiteStorage:
         if row is None:
             return None
         return row[0]
+
+    def delete(self, key: str) -> None:
+        pass
+
+    def keys(self, prefix: str) -> list[str]:
+        pass
