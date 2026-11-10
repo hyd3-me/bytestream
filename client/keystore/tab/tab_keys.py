@@ -10,21 +10,17 @@ from client.storage.base import Storage
 # --- Constants ---
 
 _KEY_PREFIX = "keystore:tab:"
-
-# --- Storage ---
-
-_tab_secret = None
+_SECRET_KEY = "keystore:tab_secret"
 
 # --- Public API ---
 
 
-def set_tab_secret(secret: bytes) -> None:
-    global _tab_secret
-    _tab_secret = secret
+async def set_tab_secret(storage: Storage, secret: bytes) -> None:
+    await storage.set(_SECRET_KEY, secret)
 
 
-def get_tab_secret() -> bytes | None:
-    return _tab_secret
+async def get_tab_secret(storage: Storage) -> bytes | None:
+    return await storage.get(_SECRET_KEY)
 
 
 async def store_master_key_for_tab(

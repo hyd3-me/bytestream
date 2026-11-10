@@ -126,7 +126,6 @@ def _clear_crypto_state():
     keystore_account_protection._account_protection.clear()
     keystore_account_protection._attempts.clear()
     keystore_device._device_key = None
-    keystore_tab_keys._tab_secret = None
     keystore_tab_state._active_address = None
     keystore_session._sessions.clear()
     yield
@@ -136,7 +135,6 @@ def _clear_crypto_state():
     keystore_account_protection._account_protection.clear()
     keystore_account_protection._attempts.clear()
     keystore_device._device_key = None
-    keystore_tab_keys._tab_secret = None
     keystore_tab_state._active_address = None
 
 
