@@ -2,10 +2,18 @@
 
 # path: client/keystore/tab/tab_keys.py
 
+# --- Imports ---
+
+from client.keystore import serialization
+from client.storage.base import Storage
+
+# --- Constants ---
+
+_KEY_PREFIX = "keystore:tab:"
+
 # --- Storage ---
 
 _tab_secret = None
-_master_keys_for_tab = {}
 
 # --- Public API ---
 
@@ -19,13 +27,17 @@ def get_tab_secret() -> bytes | None:
     return _tab_secret
 
 
-def store_master_key_for_tab(
-    master_key_id: str, ciphertext: bytes, nonce: bytes
+async def store_master_key_for_tab(
+    storage: Storage, master_key_id: str, ciphertext: bytes, nonce: bytes
 ) -> None:
-    _master_keys_for_tab[master_key_id] = (ciphertext, nonce)
+    blob = serialization.pack_encrypted_blob(ciphertext, nonce)
+    await storage.set(f"{_KEY_PREFIX}{master_key_id}", blob)
 
 
-def load_master_key_for_tab(
-    master_key_id: str,
+async def load_master_key_for_tab(
+    storage: Storage, master_key_id: str
 ) -> tuple[bytes, bytes] | None:
-    return _master_keys_for_tab.get(master_key_id)
+    blob = await storage.get(f"{_KEY_PREFIX}{master_key_id}")
+    if blob is None:
+        return None
+    return serialization.unpack_encrypted_blob(blob)
