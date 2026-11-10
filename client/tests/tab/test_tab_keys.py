@@ -22,12 +22,12 @@ def test_get_tab_secret_exists():
     assert callable(tab_keys.get_tab_secret)
 
 
-def test_set_and_get_tab_secret_roundtrip():
+@pytest.mark.asyncio
+async def test_set_and_get_tab_secret_roundtrip():
     secret = b"\xab" * 32
-
-    tab_keys.set_tab_secret(secret)
-
-    assert tab_keys.get_tab_secret() == secret
+    async with dict_storage.DictStorage() as storage:
+        await tab_keys.set_tab_secret(storage, secret)
+        assert await tab_keys.get_tab_secret(storage) == secret
 
 
 def test_store_master_key_for_tab_exists():
