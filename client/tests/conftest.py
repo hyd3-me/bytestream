@@ -122,7 +122,6 @@ async def signed_package(test_account, x25519_keypair_a, ed25519_keypair_a):
 def _clear_crypto_state():
     keystore_browser_packages._packages.clear()
     keystore_secrets._secrets.clear()
-    keystore_recovery._master_keys_for_recovery.clear()
     keystore_tab_state._current_master_key_ids.clear()
     keystore_account_protection._account_protection.clear()
     keystore_account_protection._attempts.clear()
@@ -134,7 +133,6 @@ def _clear_crypto_state():
     yield
     keystore_browser_packages._packages.clear()
     keystore_secrets._secrets.clear()
-    keystore_recovery._master_keys_for_recovery.clear()
     keystore_tab_state._current_master_key_ids.clear()
     keystore_account_protection._account_protection.clear()
     keystore_account_protection._attempts.clear()

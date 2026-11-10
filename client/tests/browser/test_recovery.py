@@ -40,10 +40,11 @@ def test_delete_master_key_exists():
     assert callable(master_keys.delete_master_key)
 
 
-def test_delete_master_key_removes_recovery_store():
+@pytest.mark.asyncio
+async def test_delete_master_key_removes_recovery_store():
+    from client.storage import dict_storage
     master_key_id = "mkid_1"
-    master_keys.store_master_key_for_recovery(master_key_id, b"\xaa" * 48, b"\x01" * 12)
-
-    master_keys.delete_master_key(master_key_id)
-
-    assert master_keys.load_master_key_for_recovery(master_key_id) is None
+    async with dict_storage.DictStorage() as storage:
+        await master_keys.store_master_key_for_recovery(storage, master_key_id, b"\xaa" * 48, b"\x01" * 12)
+        await master_keys.delete_master_key(storage, master_key_id)
+        assert await master_keys.load_master_key_for_recovery(storage, master_key_id) is None

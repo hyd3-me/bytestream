@@ -2,24 +2,33 @@
 
 # path: client/keystore/browser/recovery.py
 
-# --- Storage ---
+# --- Imports ---
 
-_master_keys_for_recovery = {}
+from client.keystore import serialization
+from client.storage.base import Storage
+
+# --- Constants ---
+
+_KEY_PREFIX = "keystore:recovery:"
 
 # --- Public API ---
 
 
-def store_master_key_for_recovery(
-    master_key_id: str, ciphertext: bytes, nonce: bytes
+async def store_master_key_for_recovery(
+    storage: Storage, master_key_id: str, ciphertext: bytes, nonce: bytes
 ) -> None:
-    _master_keys_for_recovery[master_key_id] = (ciphertext, nonce)
+    blob = serialization.pack_encrypted_blob(ciphertext, nonce)
+    await storage.set(f"{_KEY_PREFIX}{master_key_id}", blob)
 
 
-def load_master_key_for_recovery(
-    master_key_id: str,
+async def load_master_key_for_recovery(
+    storage: Storage, master_key_id: str
 ) -> tuple[bytes, bytes] | None:
-    return _master_keys_for_recovery.get(master_key_id)
+    blob = await storage.get(f"{_KEY_PREFIX}{master_key_id}")
+    if blob is None:
+        return None
+    return serialization.unpack_encrypted_blob(blob)
 
 
-def delete_master_key(master_key_id: str) -> None:
-    _master_keys_for_recovery.pop(master_key_id, None)
+async def delete_master_key(storage: Storage, master_key_id: str) -> None:
+    await storage.delete(f"{_KEY_PREFIX}{master_key_id}")
