@@ -10,8 +10,12 @@ NONCE_LENGTH = 12
 
 
 def pack_encrypted_blob(ciphertext: bytes, nonce: bytes) -> bytes:
-    pass
+    if len(nonce) != NONCE_LENGTH:
+        raise ValueError(f"nonce must be exactly {NONCE_LENGTH} bytes")
+    return nonce + ciphertext
 
 
 def unpack_encrypted_blob(data: bytes) -> tuple[bytes, bytes]:
-    pass
+    if len(data) < NONCE_LENGTH:
+        raise ValueError(f"blob must be at least {NONCE_LENGTH} bytes")
+    return data[NONCE_LENGTH:], data[:NONCE_LENGTH]
