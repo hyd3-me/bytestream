@@ -4,6 +4,8 @@
 
 # --- Imports ---
 
+import pytest
+
 from client.keystore.browser import recovery as master_keys
 
 # --- Tests ---
@@ -19,13 +21,16 @@ def test_load_master_key_for_recovery_exists():
     assert callable(master_keys.load_master_key_for_recovery)
 
 
-def test_store_and_load_master_key_for_recovery_roundtrip():
+@pytest.mark.asyncio
+async def test_store_and_load_master_key_for_recovery_roundtrip():
+    from client.storage import dict_storage
     master_key_id = "mkid_1"
     ciphertext = b"\xab" * 48
     nonce = b"\xcd" * 12
 
-    master_keys.store_master_key_for_recovery(master_key_id, ciphertext, nonce)
-    loaded = master_keys.load_master_key_for_recovery(master_key_id)
+    async with dict_storage.DictStorage() as storage:
+        await master_keys.store_master_key_for_recovery(storage, master_key_id, ciphertext, nonce)
+        loaded = await master_keys.load_master_key_for_recovery(storage, master_key_id)
 
     assert loaded == (ciphertext, nonce)
 
