@@ -449,17 +449,17 @@ def test_clear_packages_exists():
     assert callable(browser_packages.clear_packages)
 
 
-def test_clear_packages_removes_packages(test_account, signed_package):
-    browser_packages.store_key_package(signed_package)
-
-    browser_packages.clear_packages(test_account.address.lower())
-
-    assert (
-        browser_packages.get_key_package_by_id(
-            test_account.address.lower(), signed_package["master_key_id"]
+@pytest.mark.asyncio
+async def test_clear_packages_removes_packages(test_account, signed_package):
+    async with dict_storage.DictStorage() as storage:
+        await browser_packages.store_key_package(storage, signed_package)
+        await browser_packages.clear_packages(storage, test_account.address.lower())
+        assert (
+            await browser_packages.get_key_package_by_id(
+                storage, test_account.address.lower(), signed_package["master_key_id"]
+            )
+            is None
         )
-        is None
-    )
 
 
 @pytest.mark.asyncio
@@ -472,11 +472,12 @@ async def test_store_key_package_stores_by_address_and_id(test_account, signed_p
         assert retrieved == signed_package
 
 
-def test_store_key_package_does_not_set_current(test_account, signed_package):
-    browser_packages.store_key_package(signed_package)
-
-    with pytest.raises(ValueError):
-        tab_state.get_current_key_package(test_account.address.lower())
+@pytest.mark.asyncio
+async def test_store_key_package_does_not_set_current(test_account, signed_package):
+    async with dict_storage.DictStorage() as storage:
+        await browser_packages.store_key_package(storage, signed_package)
+        with pytest.raises(ValueError):
+            await tab_state.get_current_key_package(storage, test_account.address.lower())
 
 
 def test_load_x25519_public_key_exists():
@@ -498,15 +499,18 @@ def test_get_peer_key_package_exists():
     assert callable(browser_packages.get_peer_key_package)
 
 
-def test_get_peer_key_package_returns_latest(test_account, signed_package):
-    browser_packages.store_key_package(signed_package)
+@pytest.mark.asyncio
+async def test_get_peer_key_package_returns_latest(test_account, signed_package):
+    async with dict_storage.DictStorage() as storage:
+        await browser_packages.store_key_package(storage, signed_package)
+        result = await browser_packages.get_peer_key_package(storage, test_account.address.lower())
+        assert result == signed_package
 
-    result = browser_packages.get_peer_key_package(test_account.address.lower())
-    assert result == signed_package
 
-
-def test_get_peer_key_package_returns_none_when_empty(test_account):
-    assert browser_packages.get_peer_key_package(test_account.address.lower()) is None
+@pytest.mark.asyncio
+async def test_get_peer_key_package_returns_none_when_empty(test_account):
+    async with dict_storage.DictStorage() as storage:
+        assert await browser_packages.get_peer_key_package(storage, test_account.address.lower()) is None
 
 
 def test_ensure_peer_key_package_exists():
