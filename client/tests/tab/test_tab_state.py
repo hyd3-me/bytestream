@@ -34,17 +34,21 @@ async def test_set_and_get_current_master_key_id_roundtrip():
         assert await master_keys.get_current_master_key_id(storage, "0xabc") == "mkid_1"
 
 
-def test_list_known_addresses_returns_addresses_with_current_key():
-    master_keys.set_current_master_key_id("0xaaa", "mkid_a1")
-    master_keys.set_current_master_key_id("0xbbb", "mkid_b1")
+@pytest.mark.asyncio
+async def test_list_known_addresses_returns_addresses_with_current_key():
+    async with dict_storage.DictStorage() as storage:
+        await master_keys.set_current_master_key_id(storage, "0xaaa", "mkid_a1")
+        await master_keys.set_current_master_key_id(storage, "0xbbb", "mkid_b1")
 
-    result = master_keys.list_known_addresses()
+        result = await master_keys.list_known_addresses(storage)
 
-    assert sorted(result) == ["0xaaa", "0xbbb"]
+        assert sorted(result) == ["0xaaa", "0xbbb"]
 
 
-def test_list_known_addresses_returns_empty_when_no_current_keys():
-    assert master_keys.list_known_addresses() == []
+@pytest.mark.asyncio
+async def test_list_known_addresses_returns_empty_when_no_current_keys():
+    async with dict_storage.DictStorage() as storage:
+        assert await master_keys.list_known_addresses(storage) == []
 
 
 def test_set_active_address_exists():
