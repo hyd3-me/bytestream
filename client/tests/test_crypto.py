@@ -12,6 +12,7 @@ from web3 import Web3
 from eth_account.messages import encode_defunct
 
 from client import crypto, crypto_constants
+from client.storage import dict_storage
 from client.protocol import exchange as keystore_exchange
 from client.protocol import package_ops
 from client.keystore.browser import packages as browser_packages
@@ -461,13 +462,14 @@ def test_clear_packages_removes_packages(test_account, signed_package):
     )
 
 
-def test_store_key_package_stores_by_address_and_id(test_account, signed_package):
-    browser_packages.store_key_package(signed_package)
-
-    retrieved = browser_packages.get_key_package_by_id(
-        test_account.address.lower(), signed_package["master_key_id"]
-    )
-    assert retrieved == signed_package
+@pytest.mark.asyncio
+async def test_store_key_package_stores_by_address_and_id(test_account, signed_package):
+    async with dict_storage.DictStorage() as storage:
+        await browser_packages.store_key_package(storage, signed_package)
+        retrieved = await browser_packages.get_key_package_by_id(
+            storage, test_account.address.lower(), signed_package["master_key_id"]
+        )
+        assert retrieved == signed_package
 
 
 def test_store_key_package_does_not_set_current(test_account, signed_package):
