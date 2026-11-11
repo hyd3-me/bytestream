@@ -536,36 +536,39 @@ def test_build_key_exchange_request_exists():
     assert callable(keystore_exchange.build_key_exchange_request)
 
 
-def test_build_key_exchange_request_returns_message_with_own_package(
+@pytest.mark.asyncio
+async def test_build_key_exchange_request_returns_message_with_own_package(
     test_account, test_account_b, signed_package
 ):
-    browser_packages.store_key_package(signed_package)
-    tab_state.set_current_master_key_id(
-        test_account.address.lower(), signed_package["master_key_id"]
-    )
+    async with dict_storage.DictStorage() as storage:
+        await browser_packages.store_key_package(storage, signed_package)
+        await tab_state.set_current_master_key_id(
+            storage, test_account.address.lower(), signed_package["master_key_id"]
+        )
 
-    room_id = "dm:0xaaa:0xbbb"
+        room_id = "dm:0xaaa:0xbbb"
 
-    message = keystore_exchange.build_key_exchange_request(
-        test_account.address.lower(),
-        test_account_b.address.lower(),
-        room_id,
-    )
+        message = await keystore_exchange.build_key_exchange_request(
+            storage,
+            test_account.address.lower(),
+            test_account_b.address.lower(),
+            room_id,
+        )
 
-    assert set(message.keys()) == {
-        "type",
-        "request_id",
-        "sender_address",
-        "room_id",
-        "requested_master_key_id",
-        "sender_package",
-    }
-    assert message["type"] == "key_exchange_request"
-    assert message["sender_address"] == test_account.address.lower()
-    assert message["room_id"] == room_id
-    assert message["requested_master_key_id"] == "current"
-    assert message["request_id"]
-    assert message["sender_package"] == signed_package
+        assert set(message.keys()) == {
+            "type",
+            "request_id",
+            "sender_address",
+            "room_id",
+            "requested_master_key_id",
+            "sender_package",
+        }
+        assert message["type"] == "key_exchange_request"
+        assert message["sender_address"] == test_account.address.lower()
+        assert message["room_id"] == room_id
+        assert message["requested_master_key_id"] == "current"
+        assert message["request_id"]
+        assert message["sender_package"] == signed_package
 
 
 def test_handle_key_exchange_request_exists():
