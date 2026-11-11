@@ -32,7 +32,7 @@ def test_set_pin_exists():
 @pytest.mark.asyncio
 async def test_set_pin_stores_salt_and_hash():
     async with dict_storage.DictStorage() as storage:
-        account_protection.set_pin("0xabc", "1234")
+        await account_protection.set_pin(storage, "0xabc", "1234")
         result = await account_protection.get_protection_type(storage, "0xabc")
 
         assert result["type"] == "pin"
