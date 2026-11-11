@@ -53,12 +53,14 @@ async def test_build_message_returns_expected_fields(messaging_ready):
     }
 
 
-def test_build_message_produces_valid_encrypted_message(messaging_ready):
+@pytest.mark.asyncio
+async def test_build_message_produces_valid_encrypted_message(messaging_ready):
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
+    storage = messaging_ready["storage"]
 
-    result = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    result = await message.build_message(storage, alice, bob, room_id, "Hello, Bob!")
 
     assert result["is_encrypted"] is True
     assert result["sender_address"] == alice
@@ -69,7 +71,7 @@ def test_build_message_produces_valid_encrypted_message(messaging_ready):
     )
     assert result["master_key_id_pair"] == expected_pair
 
-    secret = keystore_secrets.get_secret(expected_pair)
+    secret = await keystore_secrets.get_secret(expected_pair)
     assert secret is not None
 
     message_id_bytes = base64.b64decode(result["message_id"])
