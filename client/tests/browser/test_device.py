@@ -4,6 +4,8 @@
 
 # --- Imports ---
 
+import pytest
+
 from client.keystore.browser import device
 
 # --- Tests ---
@@ -14,11 +16,14 @@ def test_get_or_create_device_key_exists():
     assert callable(device.get_or_create_device_key)
 
 
-def test_get_or_create_device_key_returns_stable_32_bytes(mocker):
-    mock_load = mocker.patch("client.storage.keyring.load_device_key", return_value=None)
+@pytest.mark.asyncio
+async def test_get_or_create_device_key_returns_stable_32_bytes(mocker):
+    mock_load = mocker.patch(
+        "client.storage.keyring.load_device_key", return_value=None
+    )
     mock_save = mocker.patch("client.storage.keyring.save_device_key")
 
-    key1 = device.get_or_create_device_key()
+    key1 = await device.get_or_create_device_key()
 
     assert isinstance(key1, bytes)
     assert len(key1) == 32
