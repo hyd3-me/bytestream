@@ -518,17 +518,17 @@ def test_ensure_peer_key_package_exists():
     assert callable(keystore_exchange.ensure_peer_key_package)
 
 
-def test_ensure_peer_key_package_returns_cached_package(
+@pytest.mark.asyncio
+async def test_ensure_peer_key_package_returns_cached_package(
     test_account, test_account_b, signed_package_b
 ):
-    browser_packages.store_key_package(signed_package_b)
-
-    result = keystore_exchange.ensure_peer_key_package(
-        test_account.address.lower(), test_account_b.address.lower()
-    )
-
-    assert result["action"] == "use_cached"
-    assert result["package"] == signed_package_b
+    async with dict_storage.DictStorage() as storage:
+        await browser_packages.store_key_package(storage, signed_package_b)
+        result = await keystore_exchange.ensure_peer_key_package(
+            storage, test_account.address.lower(), test_account_b.address.lower()
+        )
+        assert result["action"] == "use_cached"
+        assert result["package"] == signed_package_b
 
 
 def test_build_key_exchange_request_exists():
