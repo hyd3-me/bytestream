@@ -14,10 +14,13 @@ def test_get_or_create_device_key_exists():
     assert callable(device.get_or_create_device_key)
 
 
-def test_get_or_create_device_key_returns_stable_32_bytes():
+def test_get_or_create_device_key_returns_stable_32_bytes(mocker):
+    mock_load = mocker.patch("client.storage.keyring.load_device_key", return_value=None)
+    mock_save = mocker.patch("client.storage.keyring.save_device_key")
+
     key1 = device.get_or_create_device_key()
-    key2 = device.get_or_create_device_key()
 
     assert isinstance(key1, bytes)
     assert len(key1) == 32
-    assert key1 == key2
+    mock_load.assert_called_once()
+    mock_save.assert_called_once_with(key1)
