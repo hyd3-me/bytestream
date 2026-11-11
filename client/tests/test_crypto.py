@@ -576,35 +576,37 @@ def test_handle_key_exchange_request_exists():
     assert callable(keystore_exchange.handle_key_exchange_request)
 
 
-def test_handle_key_exchange_request_stores_sender_package_and_returns_response(
+@pytest.mark.asyncio
+async def test_handle_key_exchange_request_stores_sender_package_and_returns_response(
     test_account, test_account_b, signed_package, signed_package_b
 ):
-    browser_packages.store_key_package(signed_package)
-    tab_state.set_current_master_key_id(
-        test_account.address.lower(), signed_package["master_key_id"]
-    )
+    async with dict_storage.DictStorage() as storage:
+        await browser_packages.store_key_package(storage, signed_package)
+        await tab_state.set_current_master_key_id(
+            storage, test_account.address.lower(), signed_package["master_key_id"]
+        )
 
-    message = {
-        "type": "key_exchange_request",
-        "request_id": "dGVzdF9yZXF1ZXN0X2lk",
-        "sender_address": test_account_b.address.lower(),
-        "requested_master_key_id": "current",
-        "sender_package": signed_package_b,
-    }
+        message = {
+            "type": "key_exchange_request",
+            "request_id": "dGVzdF9yZXF1ZXN0X2lk",
+            "sender_address": test_account_b.address.lower(),
+            "requested_master_key_id": "current",
+            "sender_package": signed_package_b,
+        }
 
-    response = keystore_exchange.handle_key_exchange_request(
-        message, test_account.address.lower()
-    )
+        response = await keystore_exchange.handle_key_exchange_request(
+            storage, message, test_account.address.lower()
+        )
 
-    assert response["type"] == "key_exchange_response"
-    assert response["request_id"] == message["request_id"]
-    assert response["sender_address"] == test_account.address.lower()
-    assert response["package"] == signed_package
+        assert response["type"] == "key_exchange_response"
+        assert response["request_id"] == message["request_id"]
+        assert response["sender_address"] == test_account.address.lower()
+        assert response["package"] == signed_package
 
-    stored = browser_packages.get_key_package_by_id(
-        test_account_b.address.lower(), signed_package_b["master_key_id"]
-    )
-    assert stored == signed_package_b
+        stored = await browser_packages.get_key_package_by_id(
+            storage, test_account_b.address.lower(), signed_package_b["master_key_id"]
+        )
+        assert stored == signed_package_b
 
 
 def test_handle_key_exchange_response_exists():
