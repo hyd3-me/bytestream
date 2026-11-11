@@ -106,15 +106,17 @@ def test_parse_message_exists():
     assert callable(message.parse_message)
 
 
-def test_parse_message_returns_decrypted_content(messaging_ready):
+@pytest.mark.asyncio
+async def test_parse_message_returns_decrypted_content(messaging_ready):
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
     plaintext = "Hello, Bob!"
+    storage = messaging_ready["storage"]
 
-    outbound = message.build_message(alice, bob, room_id, plaintext)
+    outbound = await message.build_message(storage, alice, bob, room_id, plaintext)
 
-    inbound = message.parse_message(bob, outbound)
+    inbound = await message.parse_message(storage, bob, outbound)
 
     assert inbound["status"] == "ok"
     assert inbound["room_id"] == room_id
