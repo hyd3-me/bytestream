@@ -120,6 +120,12 @@ async def signed_package(test_account, x25519_keypair_a, ed25519_keypair_a):
 
 
 @pytest.fixture(autouse=True)
+def _mock_keyring(mocker):
+    mocker.patch("client.storage.keyring.load_device_key", return_value=b"\x01" * 32)
+    mocker.patch("client.storage.keyring.save_device_key")
+
+
+@pytest.fixture(autouse=True)
 def _clear_crypto_state():
     keystore_secrets._secrets.clear()
     keystore_tab_state._active_address = None
