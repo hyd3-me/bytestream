@@ -120,12 +120,10 @@ async def signed_package(test_account, x25519_keypair_a, ed25519_keypair_a):
 
 @pytest.fixture(autouse=True)
 def _clear_crypto_state():
-    keystore_browser_packages._packages.clear()
     keystore_secrets._secrets.clear()
     keystore_tab_state._active_address = None
     keystore_session._sessions.clear()
     yield
-    keystore_browser_packages._packages.clear()
     keystore_secrets._secrets.clear()
     keystore_tab_state._active_address = None
 

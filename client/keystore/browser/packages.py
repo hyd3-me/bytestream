@@ -4,34 +4,45 @@
 
 # --- Imports ---
 
-# --- Storage ---
+import json
 
-_packages = {}
-_latest_peer_ids = {}
+from client.storage.base import Storage
+
+# --- Constants ---
+
+_PKG_PREFIX = "keystore:package:"
+_LATEST_PREFIX = "keystore:latest_peer:"
 
 # --- Public API ---
 
 
-def store_key_package(package: dict) -> None:
+async def store_key_package(storage: Storage, package: dict) -> None:
     eth_address = package["eth_address"]
     master_key_id = package["master_key_id"]
-    if eth_address not in _packages:
-        _packages[eth_address] = {}
-    _packages[eth_address][master_key_id] = package
-    _latest_peer_ids[eth_address] = master_key_id
+    raw = json.dumps(package).encode("utf-8")
+    await storage.set(f"{_PKG_PREFIX}{eth_address}:{master_key_id}", raw)
+    await storage.set(f"{_LATEST_PREFIX}{eth_address}", master_key_id.encode("utf-8"))
 
 
-def get_key_package_by_id(eth_address: str, master_key_id: str):
-    return _packages.get(eth_address, {}).get(master_key_id)
-
-
-def clear_packages(eth_address: str) -> None:
-    _packages.pop(eth_address, None)
-    _latest_peer_ids.pop(eth_address, None)
-
-
-def get_peer_key_package(peer_address: str) -> dict | None:
-    master_key_id = _latest_peer_ids.get(peer_address)
-    if master_key_id is None:
+async def get_key_package_by_id(
+    storage: Storage, eth_address: str, master_key_id: str
+) -> dict | None:
+    raw = await storage.get(f"{_PKG_PREFIX}{eth_address}:{master_key_id}")
+    if raw is None:
         return None
-    return _packages.get(peer_address, {}).get(master_key_id)
+    return json.loads(raw.decode("utf-8"))
+
+
+async def clear_packages(storage: Storage, eth_address: str) -> None:
+    keys = await storage.keys(f"{_PKG_PREFIX}{eth_address}:")
+    for key in keys:
+        await storage.delete(key)
+    await storage.delete(f"{_LATEST_PREFIX}{eth_address}")
+
+
+async def get_peer_key_package(storage: Storage, peer_address: str) -> dict | None:
+    raw_mkid = await storage.get(f"{_LATEST_PREFIX}{peer_address}")
+    if raw_mkid is None:
+        return None
+    master_key_id = raw_mkid.decode("utf-8")
+    return await get_key_package_by_id(storage, peer_address, master_key_id)
