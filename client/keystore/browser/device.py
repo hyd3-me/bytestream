@@ -12,8 +12,8 @@ from client.storage import keyring
 
 
 async def get_or_create_device_key() -> bytes:
-    device_key = keyring.load_device_key()
+    device_key = await keyring.load_device_key()
     if device_key is None:
         device_key = secrets.token_bytes(32)
-        keyring.save_device_key(device_key)
+        await keyring.save_device_key(device_key)
     return device_key

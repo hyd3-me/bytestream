@@ -4,6 +4,8 @@
 
 # --- Imports ---
 
+import asyncio
+
 import keyring
 
 from client import utils
@@ -21,14 +23,14 @@ def _validate_device_key(device_key: bytes) -> None:
         raise ValueError("device_key must be exactly 32 bytes")
 
 
-def save_device_key(device_key: bytes) -> None:
+async def save_device_key(device_key: bytes) -> None:
     _validate_device_key(device_key)
     encoded = utils.to_b64(device_key)
-    keyring.set_password(SERVICE_NAME, USERNAME, encoded)
+    await asyncio.to_thread(keyring.set_password, SERVICE_NAME, USERNAME, encoded)
 
 
-def load_device_key() -> bytes | None:
-    raw = keyring.get_password(SERVICE_NAME, USERNAME)
+async def load_device_key() -> bytes | None:
+    raw = await asyncio.to_thread(keyring.get_password, SERVICE_NAME, USERNAME)
     if raw is None:
         return None
     return utils.from_b64(raw)
