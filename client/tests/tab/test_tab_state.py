@@ -4,7 +4,10 @@
 
 # --- Imports ---
 
+import pytest
+
 from client.keystore.tab import tab_state as master_keys
+from client.storage import dict_storage
 
 # --- Tests ---
 
@@ -24,10 +27,11 @@ def test_get_current_master_key_id_exists():
     assert callable(master_keys.get_current_master_key_id)
 
 
-def test_set_and_get_current_master_key_id_roundtrip():
-    master_keys.set_current_master_key_id("0xabc", "mkid_1")
-
-    assert master_keys.get_current_master_key_id("0xabc") == "mkid_1"
+@pytest.mark.asyncio
+async def test_set_and_get_current_master_key_id_roundtrip():
+    async with dict_storage.DictStorage() as storage:
+        await master_keys.set_current_master_key_id(storage, "0xabc", "mkid_1")
+        assert await master_keys.get_current_master_key_id(storage, "0xabc") == "mkid_1"
 
 
 def test_list_known_addresses_returns_addresses_with_current_key():
