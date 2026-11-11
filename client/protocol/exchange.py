@@ -11,13 +11,16 @@ import client.utils as utils
 from client.protocol import package_ops
 from client.keystore.browser import packages as browser_packages
 from client.keystore.tab import tab_state
+from client.storage.base import Storage
 
 # --- Public API ---
 
 
-def ensure_peer_key_package(own_address: str, peer_address: str) -> dict | None:
+async def ensure_peer_key_package(
+    storage: Storage, own_address: str, peer_address: str
+) -> dict | None:
     peer_address = utils.normalize_address(peer_address)
-    package = browser_packages.get_peer_key_package(peer_address)
+    package = await browser_packages.get_peer_key_package(storage, peer_address)
     if package:
         return {"action": "use_cached", "package": package}
     return None
