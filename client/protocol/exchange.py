@@ -26,7 +26,8 @@ async def ensure_peer_key_package(
     return None
 
 
-def build_key_exchange_request(
+async def build_key_exchange_request(
+    storage: Storage,
     own_address: str,
     peer_address: str,
     room_id: str,
@@ -35,7 +36,7 @@ def build_key_exchange_request(
     request_id = crypto.build_message_id(
         crypto.generate_timestamp(), crypto.generate_nonce()
     )
-    own_package = tab_state.get_current_key_package(own_address)
+    own_package = await tab_state.get_current_key_package(storage, own_address)
     return {
         "type": "key_exchange_request",
         "request_id": base64.b64encode(request_id).decode("ascii"),

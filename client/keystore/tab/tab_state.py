@@ -37,7 +37,9 @@ async def get_current_key_package(storage: Storage, eth_address: str) -> dict:
     master_key_id = await get_current_master_key_id(storage, eth_address)
     if master_key_id is None:
         raise ValueError("No current key package")
-    package = browser_packages.get_key_package_by_id(eth_address, master_key_id)
+    package = await browser_packages.get_key_package_by_id(
+        storage, eth_address, master_key_id
+    )
     if package is None:
         raise ValueError("Current package not found")
     return package
@@ -51,7 +53,9 @@ async def get_key_package(
             return await get_current_key_package(storage, eth_address)
         except ValueError:
             return None
-    return browser_packages.get_key_package_by_id(eth_address, master_key_id)
+    return await browser_packages.get_key_package_by_id(
+        storage, eth_address, master_key_id
+    )
 
 
 def set_active_address(eth_address: str) -> None:
