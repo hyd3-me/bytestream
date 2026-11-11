@@ -21,7 +21,7 @@ async def test_get_or_create_device_key_returns_stable_32_bytes(mocker):
     mock_load = mocker.patch(
         "client.storage.keyring.load_device_key", return_value=None
     )
-    mock_save = mocker.patch("client.storage.keyring.save_device_key")
+    mock_save = mocker.patch("client.storage.keyring.save_device_key", new_callable=mocker.AsyncMock)
 
     key1 = await device.get_or_create_device_key()
 
