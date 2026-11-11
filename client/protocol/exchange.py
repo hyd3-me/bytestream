@@ -47,7 +47,9 @@ async def build_key_exchange_request(
     }
 
 
-def handle_key_exchange_request(message: dict, own_address: str) -> dict:
+async def handle_key_exchange_request(
+    storage: Storage, message: dict, own_address: str
+) -> dict:
     if message.get("type") != "key_exchange_request":
         return {}
     sender_package = message.get("sender_package")
@@ -58,8 +60,8 @@ def handle_key_exchange_request(message: dict, own_address: str) -> dict:
     if sender_package["eth_address"] != message.get("sender_address").lower():
         return {}
 
-    browser_packages.store_key_package(sender_package)
-    own_package = tab_state.get_current_key_package(own_address)
+    await browser_packages.store_key_package(storage, sender_package)
+    own_package = await tab_state.get_current_key_package(storage, own_address)
 
     return {
         "type": "key_exchange_response",
