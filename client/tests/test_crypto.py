@@ -614,26 +614,28 @@ def test_handle_key_exchange_response_exists():
     assert callable(keystore_exchange.handle_key_exchange_response)
 
 
-def test_handle_key_exchange_response_stores_peer_package(
+@pytest.mark.asyncio
+async def test_handle_key_exchange_response_stores_peer_package(
     test_account, test_account_b, signed_package
 ):
-    response = {
-        "type": "key_exchange_response",
-        "request_id": "dGVzdF9yZXF1ZXN0X2lk",
-        "sender_address": test_account.address.lower(),
-        "package": signed_package,
-    }
+    async with dict_storage.DictStorage() as storage:
+        response = {
+            "type": "key_exchange_response",
+            "request_id": "dGVzdF9yZXF1ZXN0X2lk",
+            "sender_address": test_account.address.lower(),
+            "package": signed_package,
+        }
 
-    result = keystore_exchange.handle_key_exchange_response(
-        response, test_account_b.address.lower()
-    )
+        result = await keystore_exchange.handle_key_exchange_response(
+            storage, response, test_account_b.address.lower()
+        )
 
-    assert result == signed_package
+        assert result == signed_package
 
-    stored = browser_packages.get_key_package_by_id(
-        test_account.address.lower(), signed_package["master_key_id"]
-    )
-    assert stored == signed_package
+        stored = await browser_packages.get_key_package_by_id(
+            storage, test_account.address.lower(), signed_package["master_key_id"]
+        )
+        assert stored == signed_package
 
 
 def test_derive_and_store_secret_exists():
