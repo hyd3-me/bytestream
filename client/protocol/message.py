@@ -81,7 +81,7 @@ async def build_message(
     }
 
 
-def parse_message(own_address: str, received: dict) -> dict:
+async def parse_message(storage: Storage, own_address: str, received: dict) -> dict:
     if received.get("type") not in constants.ALLOWED_MESSAGE_TYPES:
         return {"status": "invalid", "reason": "unsupported_type"}
     sender_address = received.get("sender_address")
@@ -91,7 +91,9 @@ def parse_message(own_address: str, received: dict) -> dict:
     if not sender_address or not sender_mkid or not pair or not room_id:
         return {"status": "invalid", "reason": "missing_fields"}
 
-    peer_package = browser_packages.get_key_package_by_id(sender_address, sender_mkid)
+    peer_package = await browser_packages.get_key_package_by_id(
+        storage, sender_address, sender_mkid
+    )
     if peer_package is None:
         return {
             "status": "need_package",
@@ -122,10 +124,14 @@ def parse_message(own_address: str, received: dict) -> dict:
 
     if received["is_encrypted"]:
         own_mkid = pair_parts[0] if pair_parts[1] == sender_mkid else pair_parts[1]
-        secret = keystore_secrets.get_secret(pair)
+        secret = await keystore_secrets.get_secret(pair)
         if secret is None:
-            secret = keystore_secrets.derive_and_store_secret(
-                own_address, sender_address, own_mkid=own_mkid, peer_mkid=sender_mkid
+            secret = await keystore_secrets.derive_and_store_secret(
+                storage,
+                own_address,
+                sender_address,
+                own_mkid=own_mkid,
+                peer_mkid=sender_mkid,
             )
             if secret is None:
                 return {"status": "error", "reason": "cannot_derive_secret"}
