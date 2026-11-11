@@ -71,7 +71,9 @@ async def handle_key_exchange_request(
     }
 
 
-def handle_key_exchange_response(response: dict, own_address: str) -> dict | None:
+async def handle_key_exchange_response(
+    storage: Storage, response: dict, own_address: str
+) -> dict | None:
     if response.get("type") != "key_exchange_response":
         return None
     package = response.get("package")
@@ -82,5 +84,5 @@ def handle_key_exchange_response(response: dict, own_address: str) -> dict | Non
     if package["eth_address"] != response.get("sender_address").lower():
         return None
 
-    browser_packages.store_key_package(package)
+    await browser_packages.store_key_package(storage, package)
     return package
