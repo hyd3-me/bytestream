@@ -123,18 +123,12 @@ def _clear_crypto_state():
     keystore_browser_packages._packages.clear()
     keystore_secrets._secrets.clear()
     keystore_tab_state._current_master_key_ids.clear()
-    keystore_account_protection._account_protection.clear()
-    keystore_account_protection._attempts.clear()
-    keystore_device._device_key = None
     keystore_tab_state._active_address = None
     keystore_session._sessions.clear()
     yield
     keystore_browser_packages._packages.clear()
     keystore_secrets._secrets.clear()
     keystore_tab_state._current_master_key_ids.clear()
-    keystore_account_protection._account_protection.clear()
-    keystore_account_protection._attempts.clear()
-    keystore_device._device_key = None
     keystore_tab_state._active_address = None
 
 
