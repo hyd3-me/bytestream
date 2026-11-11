@@ -14,11 +14,13 @@ from client.keystore.browser import packages as browser_packages
 from client.keystore.browser import secrets as keystore_secrets
 from client.keystore.memory import session
 from client.keystore.tab import tab_state
+from client.storage.base import Storage
 
 # --- Public API ---
 
 
-def build_message(
+async def build_message(
+    storage: Storage,
     own_address: str,
     peer_address: str,
     room_id: str,
@@ -26,13 +28,15 @@ def build_message(
     content_type: str = "text",
     encrypted: bool = True,
 ) -> dict:
-    secret = keystore_secrets.derive_and_store_secret(own_address, peer_address)
+    secret = await keystore_secrets.derive_and_store_secret(
+        storage, own_address, peer_address
+    )
     if secret is None:
         return {}
     aes_key = secret["aes_key"]
 
-    own_mkid = tab_state.get_current_master_key_id(own_address)
-    peer_package = browser_packages.get_peer_key_package(peer_address)
+    own_mkid = await tab_state.get_current_master_key_id(storage, own_address)
+    peer_package = await browser_packages.get_peer_key_package(storage, peer_address)
     if own_mkid is None or peer_package is None:
         return {}
     peer_mkid = peer_package["master_key_id"]
