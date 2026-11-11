@@ -660,7 +660,8 @@ def test_compute_master_key_id_deterministic(x25519_keypair_a, ed25519_keypair_a
     assert id1 == id2
 
 
-def test_derive_and_store_secret_stores_and_returns_secret(
+@pytest.mark.asyncio
+async def test_derive_and_store_secret_stores_and_returns_secret(
     test_account,
     test_account_b,
     master_key_a,
@@ -669,29 +670,30 @@ def test_derive_and_store_secret_stores_and_returns_secret(
     x25519_keypair_a,
     x25519_keypair_b,
 ):
-    own = test_account.address.lower()
-    peer = test_account_b.address.lower()
-    own_mkid = signed_package["master_key_id"]
-    peer_mkid = signed_package_b["master_key_id"]
+    async with dict_storage.DictStorage() as storage:
+        own = test_account.address.lower()
+        peer = test_account_b.address.lower()
+        own_mkid = signed_package["master_key_id"]
+        peer_mkid = signed_package_b["master_key_id"]
 
-    browser_packages.store_key_package(signed_package)
-    browser_packages.store_key_package(signed_package_b)
-    tab_state.set_current_master_key_id(own, own_mkid)
-    session.unlock_session(own, own_mkid, master_key_a)
+        await browser_packages.store_key_package(storage, signed_package)
+        await browser_packages.store_key_package(storage, signed_package_b)
+        await tab_state.set_current_master_key_id(storage, own, own_mkid)
+        session.unlock_session(own, own_mkid, master_key_a)
 
-    result = keystore_secrets.derive_and_store_secret(own, peer)
+        result = await keystore_secrets.derive_and_store_secret(storage, own, peer)
 
-    assert result is not None
-    assert "shared_secret" in result
-    assert "aes_key" in result
+        assert result is not None
+        assert "shared_secret" in result
+        assert "aes_key" in result
 
-    pair = keystore_secrets.build_master_key_id_pair(own_mkid, peer_mkid)
-    assert keystore_secrets.get_secret(pair) == result
+        pair = keystore_secrets.build_master_key_id_pair(own_mkid, peer_mkid)
+        assert await keystore_secrets.get_secret(pair) == result
 
-    alice_priv, _ = x25519_keypair_a
-    _, bob_pub = x25519_keypair_b
-    expected = crypto.compute_shared_secret(alice_priv, bob_pub)
-    assert result["shared_secret"] == expected
+        alice_priv, _ = x25519_keypair_a
+        _, bob_pub = x25519_keypair_b
+        expected = crypto.compute_shared_secret(alice_priv, bob_pub)
+        assert result["shared_secret"] == expected
 
 
 def test_derive_and_store_secret_with_explicit_peer_mkid(
