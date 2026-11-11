@@ -29,18 +29,19 @@ def test_set_pin_exists():
     assert callable(account_protection.set_pin)
 
 
-def test_set_pin_stores_salt_and_hash():
-    account_protection.set_pin("0xabc", "1234")
+@pytest.mark.asyncio
+async def test_set_pin_stores_salt_and_hash():
+    async with dict_storage.DictStorage() as storage:
+        account_protection.set_pin("0xabc", "1234")
+        result = await account_protection.get_protection_type(storage, "0xabc")
 
-    result = account_protection.get_protection_type("0xabc")
-
-    assert result["type"] == "pin"
-    assert "salt" in result
-    assert "hash" in result
-    assert isinstance(result["salt"], bytes)
-    assert isinstance(result["hash"], bytes)
-    assert len(result["salt"]) > 0
-    assert len(result["hash"]) > 0
+        assert result["type"] == "pin"
+        assert "salt" in result
+        assert "hash" in result
+        assert isinstance(result["salt"], bytes)
+        assert isinstance(result["hash"], bytes)
+        assert len(result["salt"]) > 0
+        assert len(result["hash"]) > 0
 
 
 def test_verify_pin_exists():
@@ -50,13 +51,11 @@ def test_verify_pin_exists():
 
 def test_verify_pin_returns_true_for_correct_pin():
     account_protection.set_pin("0xabc", "1234")
-
     assert account_protection.verify_pin("0xabc", "1234") is True
 
 
 def test_verify_pin_returns_false_for_wrong_pin():
     account_protection.set_pin("0xabc", "1234")
-
     assert account_protection.verify_pin("0xabc", "9999") is False
 
 
@@ -105,13 +104,19 @@ def test_clear_protection_exists():
     assert callable(account_protection.clear_protection)
 
 
-def test_clear_protection_resets_to_device_key():
-    account_protection.set_pin("0xabc", "1234")
-    assert account_protection.get_protection_type("0xabc")["type"] == "pin"
+@pytest.mark.asyncio
+async def test_clear_protection_resets_to_device_key():
+    async with dict_storage.DictStorage() as storage:
+        account_protection.set_pin("0xabc", "1234")
+        assert (await account_protection.get_protection_type(storage, "0xabc"))[
+            "type"
+        ] == "pin"
 
-    account_protection.clear_protection("0xabc")
+        account_protection.clear_protection("0xabc")
 
-    assert account_protection.get_protection_type("0xabc") == {"type": "device_key"}
+        assert await account_protection.get_protection_type(storage, "0xabc") == {
+            "type": "device_key"
+        }
 
 
 def test_set_device_key_protection_exists():
@@ -119,21 +124,21 @@ def test_set_device_key_protection_exists():
     assert callable(account_protection.set_device_key_protection)
 
 
-def test_set_device_key_protection_sets_type():
-    account_protection.set_device_key_protection("0xabc")
+@pytest.mark.asyncio
+async def test_set_device_key_protection_sets_type():
+    async with dict_storage.DictStorage() as storage:
+        account_protection.set_device_key_protection("0xabc")
+        result = await account_protection.get_protection_type(storage, "0xabc")
+        assert result == {"type": "device_key"}
 
-    result = account_protection.get_protection_type("0xabc")
 
-    assert result == {"type": "device_key"}
-
-
-def test_set_pin_overrides_device_key_protection():
-    account_protection.set_device_key_protection("0xabc")
-
-    account_protection.set_pin("0xabc", "1234")
-
-    result = account_protection.get_protection_type("0xabc")
-    assert result["type"] == "pin"
+@pytest.mark.asyncio
+async def test_set_pin_overrides_device_key_protection():
+    async with dict_storage.DictStorage() as storage:
+        account_protection.set_device_key_protection("0xabc")
+        account_protection.set_pin("0xabc", "1234")
+        result = await account_protection.get_protection_type(storage, "0xabc")
+        assert result["type"] == "pin"
 
 
 def test_derive_pin_key_exists():

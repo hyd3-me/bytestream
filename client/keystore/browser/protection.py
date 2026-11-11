@@ -9,6 +9,8 @@ import hmac
 import secrets
 import time
 
+from client.storage.base import Storage
+
 # --- Constants ---
 
 PBKDF2_ITERATIONS = 600_000
@@ -23,7 +25,7 @@ _attempts = {}
 # --- Public API ---
 
 
-def get_protection_type(eth_address: str) -> dict:
+async def get_protection_type(storage: Storage, eth_address: str) -> dict:
     record = _account_protection.get(eth_address)
     if record is None:
         return {"type": "none"}
