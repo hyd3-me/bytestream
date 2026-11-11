@@ -21,6 +21,7 @@ import pytest_asyncio
 
 from client import crypto, crypto_constants, utils
 from client.signing import provider as signing_provider
+from client.storage import dict_storage
 from client.tests import helpers
 from client.keystore.browser import device as keystore_device
 from client.keystore.browser import packages as keystore_browser_packages
@@ -142,23 +143,27 @@ async def messaging_ready(test_account, test_account_b):
     alice = utils.normalize_address(test_account.address)
     bob = utils.normalize_address(test_account_b.address)
 
-    async with helpers.LocalSignerProvider(test_account) as provider_a:
-        result_a = await account.setup_new_account(provider_a)
-    async with helpers.LocalSignerProvider(test_account_b) as provider_b:
-        result_b = await account.setup_new_account(provider_b)
+    async with dict_storage.DictStorage() as storage:
+        async with helpers.LocalSignerProvider(test_account) as provider_a:
+            result_a = await account.setup_new_account(storage, provider_a)
+        async with helpers.LocalSignerProvider(test_account_b) as provider_b:
+            result_b = await account.setup_new_account(storage, provider_b)
 
-    room_id = utils.get_dm_room_id(alice, bob)
-    request = exchange.build_key_exchange_request(alice, bob, room_id)
-    response = exchange.handle_key_exchange_request(request, bob)
-    exchange.handle_key_exchange_response(response, alice)
+        room_id = utils.get_dm_room_id(alice, bob)
+        request = await exchange.build_key_exchange_request(
+            storage, alice, bob, room_id
+        )
+        response = await exchange.handle_key_exchange_request(storage, request, bob)
+        await exchange.handle_key_exchange_response(storage, response, alice)
 
-    keystore_secrets.derive_and_store_secret(alice, bob)
-    keystore_secrets.derive_and_store_secret(bob, alice)
+        await keystore_secrets.derive_and_store_secret(storage, alice, bob)
+        await keystore_secrets.derive_and_store_secret(storage, bob, alice)
 
-    return {
-        "alice": alice,
-        "bob": bob,
-        "alice_mkid": result_a["master_key_id"],
-        "bob_mkid": result_b["master_key_id"],
-        "room_id": utils.get_dm_room_id(alice, bob),
-    }
+        yield {
+            "alice": alice,
+            "bob": bob,
+            "alice_mkid": result_a["master_key_id"],
+            "bob_mkid": result_b["master_key_id"],
+            "room_id": room_id,
+            "storage": storage,
+        }

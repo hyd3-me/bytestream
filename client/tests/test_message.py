@@ -5,6 +5,7 @@
 # --- Imports ---
 
 import base64
+import pytest
 from client import crypto
 from client.keystore.browser import secrets as keystore_secrets
 from client.keystore.memory import session
@@ -28,8 +29,10 @@ def test_messaging_ready_provides_ready_state(messaging_ready):
     assert messaging_ready["alice_mkid"] != messaging_ready["bob_mkid"]
 
 
-def test_build_message_returns_expected_fields(messaging_ready):
-    result = message.build_message(
+@pytest.mark.asyncio
+async def test_build_message_returns_expected_fields(messaging_ready):
+    result = await message.build_message(
+        messaging_ready["storage"],
         messaging_ready["alice"],
         messaging_ready["bob"],
         messaging_ready["room_id"],
