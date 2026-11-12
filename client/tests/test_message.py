@@ -246,16 +246,20 @@ async def test_build_message_supports_unencrypted_content(messaging_ready):
     assert result["sender_master_key_id"] == messaging_ready["alice_mkid"]
 
 
-def test_parse_message_returns_ok_for_unencrypted(messaging_ready):
+@pytest.mark.asyncio
+async def test_parse_message_returns_ok_for_unencrypted(messaging_ready):
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
     plaintext = "Hello, Bob!"
+    storage = messaging_ready["storage"]
 
-    outbound = message.build_message(alice, bob, room_id, plaintext, encrypted=False)
+    outbound = await message.build_message(
+        storage, alice, bob, room_id, plaintext, encrypted=False
+    )
     assert outbound["is_encrypted"] is False
 
-    inbound = message.parse_message(bob, outbound)
+    inbound = await message.parse_message(storage, bob, outbound)
 
     assert inbound["status"] == "ok"
     assert inbound["content"] == plaintext
