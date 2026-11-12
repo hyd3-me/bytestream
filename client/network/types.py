@@ -9,6 +9,9 @@ from enum import Enum
 # --- Public API ---
 
 
+DEFAULT_SERVER_URL = "https://bytestream.app"
+
+
 class ConnectionType(Enum):
     INTERNET = "internet"
     # MESH = "mesh"  # Not implemented yet
