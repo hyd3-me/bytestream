@@ -4,6 +4,8 @@
 
 # --- Imports ---
 
+import pytest
+
 from client.network import client, types
 
 # --- Tests ---
@@ -13,3 +15,17 @@ def test_network_client_defaults_to_internet():
     network_client = client.NetworkClient()
 
     assert network_client.connection_type == types.ConnectionType.INTERNET
+
+
+@pytest.mark.asyncio
+async def test_network_client_connect(mocker):
+    mock_sio_class = mocker.patch("socketio.AsyncClient")
+    mock_sio_instance = mock_sio_class.return_value
+
+    network_client = client.NetworkClient()
+
+    async with network_client as nc:
+        assert nc is network_client
+        mock_sio_instance.connect.assert_awaited_once()
+
+    mock_sio_instance.disconnect.assert_awaited_once()
