@@ -9,6 +9,7 @@ import secrets
 import client.crypto as crypto
 import client.crypto_constants as crypto_constants
 import client.utils as utils
+from client.storage.base import Storage
 from client.keystore import at_rest
 from client.protocol import package_ops
 from client.keystore.browser import packages as browser_packages
@@ -20,17 +21,17 @@ from client.signing import provider as signing_provider
 # --- Public API ---
 
 
-def restore_tab_session() -> dict:
+async def restore_tab_session(storage: Storage) -> dict:
     address = tab_state.get_active_address()
     if address is None:
         return {"status": "no_active_session"}
-    tab_secret = tab_keys.get_tab_secret()
+    tab_secret = await tab_keys.get_tab_secret(storage)
     if tab_secret is None:
         return {"status": "no_tab_secret"}
-    master_key_id = tab_state.get_current_master_key_id(address)
+    master_key_id = await tab_state.get_current_master_key_id(storage, address)
     if master_key_id is None:
         return {"status": "no_current_key"}
-    blob = tab_keys.load_master_key_for_tab(master_key_id)
+    blob = await tab_keys.load_master_key_for_tab(storage, master_key_id)
     if blob is None:
         return {"status": "no_master_key"}
     ciphertext, nonce = blob
@@ -39,26 +40,28 @@ def restore_tab_session() -> dict:
     return {"status": "ok", "master_key_id": master_key_id}
 
 
-def unlock_account(eth_address: str, pin: str | None = None) -> dict:
-    protection_record = protection.get_protection_type(eth_address)
+async def unlock_account(
+    storage: Storage, eth_address: str, pin: str | None = None
+) -> dict:
+    protection_record = await protection.get_protection_type(storage, eth_address)
     if protection_record["type"] == "none":
         return {"status": "no_master_key"}
     if protection_record["type"] == "device_key":
-        recovery_key = device.get_or_create_device_key()
+        recovery_key = await device.get_or_create_device_key()
     elif protection_record["type"] == "pin":
-        if protection.is_locked(eth_address):
+        if await protection.is_locked(storage, eth_address):
             return {"status": "locked"}
         if pin is None:
             return {"status": "pin_required"}
-        if not protection.verify_pin(eth_address, pin):
+        if not await protection.verify_pin(storage, eth_address, pin):
             return {"status": "wrong_pin"}
-        recovery_key = protection.derive_pin_key(eth_address, pin)
+        recovery_key = await protection.derive_pin_key(storage, eth_address, pin)
     else:
         return {"status": "unknown_protection_type"}
-    master_key_id = tab_state.get_current_master_key_id(eth_address)
+    master_key_id = await tab_state.get_current_master_key_id(storage, eth_address)
     if master_key_id is None:
         return {"status": "no_current_key"}
-    blob = recovery.load_master_key_for_recovery(master_key_id)
+    blob = await recovery.load_master_key_for_recovery(storage, master_key_id)
     if blob is None:
         return {"status": "no_master_key"}
     ciphertext, nonce = blob
@@ -68,7 +71,9 @@ def unlock_account(eth_address: str, pin: str | None = None) -> dict:
     return {"status": "ok", "master_key_id": master_key_id}
 
 
-async def setup_new_account(provider: signing_provider.SignatureProvider) -> dict:
+async def setup_new_account(
+    storage: Storage, provider: signing_provider.SignatureProvider
+) -> dict:
     address, master_key_signature = await provider.sign(
         crypto_constants.FIXED_MESSAGE,
         crypto_constants.MASTER_KEY_SIGNATURE_DESCRIPTION,
@@ -95,21 +100,23 @@ async def setup_new_account(provider: signing_provider.SignatureProvider) -> dic
     signed_package = package_ops.attach_signature(base_package, package_signature)
     master_key_id = signed_package["master_key_id"]
 
-    device_key = device.get_or_create_device_key()
+    device_key = await device.get_or_create_device_key()
     tab_secret = secrets.token_bytes(32)
     recovery_ciphertext, recovery_nonce = at_rest.encrypt_master_key(
         master_key, device_key
     )
     tab_ciphertext, tab_nonce = at_rest.encrypt_master_key(master_key, tab_secret)
 
-    browser_packages.store_key_package(signed_package)
-    tab_state.set_current_master_key_id(eth_address, master_key_id)
-    protection.set_device_key_protection(eth_address)
-    recovery.store_master_key_for_recovery(
-        master_key_id, recovery_ciphertext, recovery_nonce
+    await browser_packages.store_key_package(storage, signed_package)
+    await tab_state.set_current_master_key_id(storage, eth_address, master_key_id)
+    await protection.set_device_key_protection(storage, eth_address)
+    await recovery.store_master_key_for_recovery(
+        storage, master_key_id, recovery_ciphertext, recovery_nonce
     )
-    tab_keys.set_tab_secret(tab_secret)
-    tab_keys.store_master_key_for_tab(master_key_id, tab_ciphertext, tab_nonce)
+    await tab_keys.set_tab_secret(storage, tab_secret)
+    await tab_keys.store_master_key_for_tab(
+        storage, master_key_id, tab_ciphertext, tab_nonce
+    )
 
     session.unlock_session(eth_address, master_key_id, master_key)
     tab_state.set_active_address(eth_address)
