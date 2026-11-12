@@ -266,17 +266,19 @@ async def test_parse_message_returns_ok_for_unencrypted(messaging_ready):
     assert inbound["sender_address"] == alice
 
 
-def test_parse_message_rejects_is_encrypted_downgrade(messaging_ready):
+@pytest.mark.asyncio
+async def test_parse_message_rejects_is_encrypted_downgrade(messaging_ready):
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
+    storage = messaging_ready["storage"]
 
-    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    outbound = await message.build_message(storage, alice, bob, room_id, "Hello, Bob!")
     assert outbound["is_encrypted"] is True
 
     outbound["is_encrypted"] = False
 
-    result = message.parse_message(bob, outbound)
+    result = await message.parse_message(storage, bob, outbound)
 
     assert result["status"] == "invalid"
     assert result["reason"] == "bad_signature"
