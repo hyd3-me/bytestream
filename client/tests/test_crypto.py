@@ -696,7 +696,8 @@ async def test_derive_and_store_secret_stores_and_returns_secret(
         assert result["shared_secret"] == expected
 
 
-def test_derive_and_store_secret_with_explicit_peer_mkid(
+@pytest.mark.asyncio
+async def test_derive_and_store_secret_with_explicit_peer_mkid(
     test_account,
     test_account_b,
     master_key_a,
@@ -705,22 +706,23 @@ def test_derive_and_store_secret_with_explicit_peer_mkid(
     x25519_keypair_a,
     x25519_keypair_b,
 ):
-    own = test_account.address.lower()
-    peer = test_account_b.address.lower()
-    own_mkid = signed_package["master_key_id"]
-    peer_mkid = signed_package_b["master_key_id"]
+    async with dict_storage.DictStorage() as storage:
+        own = test_account.address.lower()
+        peer = test_account_b.address.lower()
+        own_mkid = signed_package["master_key_id"]
+        peer_mkid = signed_package_b["master_key_id"]
 
-    browser_packages.store_key_package(signed_package)
-    browser_packages.store_key_package(signed_package_b)
-    tab_state.set_current_master_key_id(own, own_mkid)
-    session.unlock_session(own, own_mkid, master_key_a)
+        await browser_packages.store_key_package(storage, signed_package)
+        await browser_packages.store_key_package(storage, signed_package_b)
+        await tab_state.set_current_master_key_id(storage, own, own_mkid)
+        session.unlock_session(own, own_mkid, master_key_a)
 
-    result = keystore_secrets.derive_and_store_secret(own, peer, peer_mkid=peer_mkid)
+        result = await keystore_secrets.derive_and_store_secret(storage, own, peer, peer_mkid=peer_mkid)
 
-    assert result is not None
+        assert result is not None
 
-    pair = keystore_secrets.build_master_key_id_pair(own_mkid, peer_mkid)
-    assert keystore_secrets.get_secret(pair) == result
+        pair = keystore_secrets.build_master_key_id_pair(own_mkid, peer_mkid)
+        assert await keystore_secrets.get_secret(pair) == result
 
     alice_priv, _ = x25519_keypair_a
     _, bob_pub = x25519_keypair_b
@@ -728,63 +730,71 @@ def test_derive_and_store_secret_with_explicit_peer_mkid(
     assert result["shared_secret"] == expected
 
 
-def test_derive_and_store_secret_returns_none_without_session(
+@pytest.mark.asyncio
+async def test_derive_and_store_secret_returns_none_without_session(
     test_account, test_account_b, signed_package, signed_package_b
 ):
-    own = test_account.address.lower()
-    peer = test_account_b.address.lower()
-    own_mkid = signed_package["master_key_id"]
+    async with dict_storage.DictStorage() as storage:
+        own = test_account.address.lower()
+        peer = test_account_b.address.lower()
+        own_mkid = signed_package["master_key_id"]
 
-    browser_packages.store_key_package(signed_package)
-    browser_packages.store_key_package(signed_package_b)
-    tab_state.set_current_master_key_id(own, own_mkid)
+        await browser_packages.store_key_package(storage, signed_package)
+        await browser_packages.store_key_package(storage, signed_package_b)
+        await tab_state.set_current_master_key_id(storage, own, own_mkid)
 
-    result = keystore_secrets.derive_and_store_secret(own, peer)
+        result = await keystore_secrets.derive_and_store_secret(storage, own, peer)
 
-    assert result is None
+        assert result is None
 
 
-def test_derive_and_store_secret_returns_none_without_own_package(
+@pytest.mark.asyncio
+async def test_derive_and_store_secret_returns_none_without_own_package(
     test_account, test_account_b, signed_package_b
 ):
-    own = test_account.address.lower()
-    peer = test_account_b.address.lower()
-    fake_mkid = "missing_mkid"
+    async with dict_storage.DictStorage() as storage:
+        own = test_account.address.lower()
+        peer = test_account_b.address.lower()
+        fake_mkid = "missing_mkid"
 
-    browser_packages.store_key_package(signed_package_b)
-    tab_state.set_current_master_key_id(own, fake_mkid)
+        await browser_packages.store_key_package(storage, signed_package_b)
+        await tab_state.set_current_master_key_id(storage, own, fake_mkid)
 
-    result = keystore_secrets.derive_and_store_secret(own, peer)
+        result = await keystore_secrets.derive_and_store_secret(storage, own, peer)
 
-    assert result is None
+        assert result is None
 
 
-def test_derive_and_store_secret_returns_none_without_peer_package(
+@pytest.mark.asyncio
+async def test_derive_and_store_secret_returns_none_without_peer_package(
     test_account, test_account_b, master_key_a, signed_package
 ):
-    own = test_account.address.lower()
-    peer = test_account_b.address.lower()
-    own_mkid = signed_package["master_key_id"]
+    async with dict_storage.DictStorage() as storage:
+        own = test_account.address.lower()
+        peer = test_account_b.address.lower()
+        own_mkid = signed_package["master_key_id"]
 
-    browser_packages.store_key_package(signed_package)
-    tab_state.set_current_master_key_id(own, own_mkid)
-    session.unlock_session(own, own_mkid, master_key_a)
+        await browser_packages.store_key_package(storage, signed_package)
+        await tab_state.set_current_master_key_id(storage, own, own_mkid)
+        session.unlock_session(own, own_mkid, master_key_a)
 
-    result = keystore_secrets.derive_and_store_secret(own, peer)
+        result = await keystore_secrets.derive_and_store_secret(storage, own, peer)
 
-    assert result is None
+        assert result is None
 
 
-def test_ensure_peer_key_package_normalizes_peer_address(
+@pytest.mark.asyncio
+async def test_ensure_peer_key_package_normalizes_peer_address(
     test_account_b, signed_package_b
 ):
-    browser_packages.store_key_package(signed_package_b)
-    checksum_peer = Web3.to_checksum_address(test_account_b.address.lower())
+    async with dict_storage.DictStorage() as storage:
+        await browser_packages.store_key_package(storage, signed_package_b)
+        checksum_peer = Web3.to_checksum_address(test_account_b.address.lower())
 
-    result = keystore_exchange.ensure_peer_key_package("0xaaa", checksum_peer)
+        result = await keystore_exchange.ensure_peer_key_package(storage, "0xaaa", checksum_peer)
 
-    assert result is not None
-    assert result["package"]["eth_address"] == test_account_b.address.lower().lower()
+        assert result is not None
+        assert result["package"]["eth_address"] == test_account_b.address.lower().lower()
 
 
 @pytest.mark.asyncio
@@ -806,9 +816,10 @@ async def test_handle_key_exchange_request_rejects_checksum_sender(
         "sender_package": checksum_package,
     }
 
-    result = keystore_exchange.handle_key_exchange_request(
-        message, test_account.address.lower()
-    )
+    async with dict_storage.DictStorage() as storage:
+        result = await keystore_exchange.handle_key_exchange_request(
+            storage, message, test_account.address.lower()
+        )
 
     assert result == {}
 
@@ -832,9 +843,10 @@ async def test_handle_key_exchange_response_rejects_checksum_sender(
         "package": checksum_package,
     }
 
-    result = keystore_exchange.handle_key_exchange_response(
-        response, test_account_b.address.lower()
-    )
+    async with dict_storage.DictStorage() as storage:
+        result = await keystore_exchange.handle_key_exchange_response(
+            storage, response, test_account_b.address.lower()
+        )
 
     assert result is None
 
