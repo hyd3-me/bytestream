@@ -19,8 +19,8 @@ def test_network_client_defaults_to_internet():
 
 @pytest.mark.asyncio
 async def test_network_client_connect(mocker):
-    mock_sio_class = mocker.patch("socketio.AsyncClient")
-    mock_sio_instance = mock_sio_class.return_value
+    mock_sio_instance = mocker.AsyncMock()
+    mocker.patch("socketio.AsyncClient", return_value=mock_sio_instance)
 
     network_client = client.NetworkClient()
 

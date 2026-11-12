@@ -4,6 +4,8 @@
 
 # --- Imports ---
 
+import socketio
+
 from client.network import types
 
 # --- Public API ---
@@ -15,3 +17,13 @@ class NetworkClient:
     ):
         self.connection_type = connection_type
         self._sio = None
+
+    async def __aenter__(self) -> "NetworkClient":
+        self._sio = socketio.AsyncClient()
+        await self._sio.connect("http://127.0.0.1:8000")
+        return self
+
+    async def __aexit__(self, *exc) -> None:
+        if self._sio is not None:
+            await self._sio.disconnect()
+            self._sio = None
