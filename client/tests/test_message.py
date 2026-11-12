@@ -127,17 +127,19 @@ async def test_parse_message_returns_decrypted_content(messaging_ready):
     assert inbound["sender_address"] == alice
 
 
-def test_parse_message_returns_need_package_when_package_missing(
+@pytest.mark.asyncio
+async def test_parse_message_returns_need_package_when_package_missing(
     messaging_ready,
 ):
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
+    storage = messaging_ready["storage"]
 
-    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
-    browser_packages.clear_packages(alice)
+    outbound = await message.build_message(storage, alice, bob, room_id, "Hello, Bob!")
+    await browser_packages.clear_packages(storage, alice)
 
-    result = message.parse_message(bob, outbound)
+    result = await message.parse_message(storage, bob, outbound)
 
     assert result["status"] == "need_package"
     assert result["sender_address"] == alice
