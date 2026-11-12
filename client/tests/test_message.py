@@ -194,15 +194,17 @@ async def test_parse_message_returns_invalid_for_unsupported_type(messaging_read
     assert result["reason"] == "unsupported_type"
 
 
-def test_parse_message_returns_invalid_for_missing_fields(messaging_ready):
+@pytest.mark.asyncio
+async def test_parse_message_returns_invalid_for_missing_fields(messaging_ready):
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
+    storage = messaging_ready["storage"]
 
-    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    outbound = await message.build_message(storage, alice, bob, room_id, "Hello, Bob!")
     del outbound["sender_master_key_id"]
 
-    result = message.parse_message(bob, outbound)
+    result = await message.parse_message(storage, bob, outbound)
 
     assert result["status"] == "invalid"
     assert result["reason"] == "missing_fields"
