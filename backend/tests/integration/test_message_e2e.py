@@ -14,6 +14,7 @@ from client.keystore import account
 from client.keystore.browser import secrets as browser_secrets
 from client.protocol import exchange, message
 from client.tests import helpers
+from client.storage import dict_storage
 
 # --- Tests ---
 
@@ -22,21 +23,22 @@ from client.tests import helpers
 async def test_full_message_cycle_over_websocket(
     auth_client_factory, test_account, test_account_b, async_db
 ):
+    storage = dict_storage.DictStorage()
     alice = test_account.address.lower()
     bob = test_account_b.address.lower()
 
     async with helpers.LocalSignerProvider(test_account) as provider_a:
-        await account.setup_new_account(provider_a)
+        await account.setup_new_account(storage, provider_a)
     async with helpers.LocalSignerProvider(test_account_b) as provider_b:
-        await account.setup_new_account(provider_b)
+        await account.setup_new_account(storage, provider_b)
 
     room_id = utils.get_dm_room_id(alice, bob)
-    request = exchange.build_key_exchange_request(alice, bob, room_id)
-    response = exchange.handle_key_exchange_request(request, bob)
-    exchange.handle_key_exchange_response(response, alice)
+    request = await exchange.build_key_exchange_request(storage, alice, bob, room_id)
+    response = await exchange.handle_key_exchange_request(storage, request, bob)
+    await exchange.handle_key_exchange_response(storage, response, alice)
 
-    browser_secrets.derive_and_store_secret(alice, bob)
-    browser_secrets.derive_and_store_secret(bob, alice)
+    await browser_secrets.derive_and_store_secret(storage, alice, bob)
+    await browser_secrets.derive_and_store_secret(storage, bob, alice)
 
     sio_a = await auth_client_factory(test_account)
     sio_b = await auth_client_factory(test_account_b)
@@ -109,7 +111,7 @@ async def test_full_message_cycle_over_websocket(
         await asyncio.wait_for(joined_b.wait(), timeout=5)
 
         plaintext = "Hello, Bob! This is the full crypto cycle."
-        outbound = message.build_message(alice, bob, room_id, plaintext)
+        outbound = await message.build_message(storage, alice, bob, room_id, plaintext)
         assert outbound["is_encrypted"] is True
         assert outbound["sender_address"] == alice
 
@@ -127,7 +129,7 @@ async def test_full_message_cycle_over_websocket(
         await sio_a.emit("send_message", outbound)
         await asyncio.wait_for(received_by_b.wait(), timeout=5)
 
-        parsed = message.parse_message(bob, received_payload)
+        parsed = await message.parse_message(storage, bob, received_payload)
 
         assert parsed["status"] == "ok"
         assert parsed["room_id"] == room_id
