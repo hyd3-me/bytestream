@@ -178,15 +178,17 @@ async def test_parse_message_returns_invalid_for_corrupted_ciphertext(messaging_
     assert result["reason"] == "decryption_failed"
 
 
-def test_parse_message_returns_invalid_for_unsupported_type(messaging_ready):
+@pytest.mark.asyncio
+async def test_parse_message_returns_invalid_for_unsupported_type(messaging_ready):
     alice = messaging_ready["alice"]
     bob = messaging_ready["bob"]
     room_id = messaging_ready["room_id"]
+    storage = messaging_ready["storage"]
 
-    outbound = message.build_message(alice, bob, room_id, "Hello, Bob!")
+    outbound = await message.build_message(storage, alice, bob, room_id, "Hello, Bob!")
     outbound["type"] = "unknown_type"
 
-    result = message.parse_message(bob, outbound)
+    result = await message.parse_message(storage, bob, outbound)
 
     assert result["status"] == "invalid"
     assert result["reason"] == "unsupported_type"
