@@ -81,8 +81,7 @@ async def test_unlock_account_returns_no_master_key_for_unknown_address():
 
 
 @pytest.mark.asyncio
-async def test_unlock_account_with_device_key_unlocks_and_returns_ok(master_key, mocker):
-    mocker.patch("client.keystore.browser.device.get_or_create_device_key", return_value=b"\x01" * 32)
+async def test_unlock_account_with_device_key_unlocks_and_returns_ok(master_key, mock_device_key):
     async with dict_storage.DictStorage() as storage:
         address = "0xabc"
         mkid = "mkid_1"
@@ -135,8 +134,7 @@ async def test_unlock_account_returns_locked_when_locked():
 
 
 @pytest.mark.asyncio
-async def test_unlock_account_sets_active_address(master_key, mocker):
-    mocker.patch("client.keystore.browser.device.get_or_create_device_key", return_value=b"\x01" * 32)
+async def test_unlock_account_sets_active_address(master_key, mock_device_key):
     async with dict_storage.DictStorage() as storage:
         address = "0xabc"
         mkid = "mkid_1"
