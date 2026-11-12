@@ -120,12 +120,6 @@ async def signed_package(test_account, x25519_keypair_a, ed25519_keypair_a):
 
 
 @pytest.fixture(autouse=True)
-def _mock_keyring(mocker):
-    mocker.patch("client.storage.keyring.load_device_key", return_value=b"\x01" * 32)
-    mocker.patch("client.storage.keyring.save_device_key")
-
-
-@pytest.fixture(autouse=True)
 def _clear_crypto_state():
     keystore_secrets._secrets.clear()
     keystore_tab_state._active_address = None
@@ -144,8 +138,22 @@ async def signed_package_b(test_account_b, x25519_keypair_b, ed25519_keypair_b):
     return await helpers.sign_package(test_account_b, base)
 
 
+@pytest.fixture
+def mock_device_key(mocker):
+    key = b"\x01" * 32
+    mocker.patch(
+        "client.keystore.browser.device.get_or_create_device_key",
+        return_value=key,
+    )
+    return key
+
+
 @pytest_asyncio.fixture
-async def messaging_ready(test_account, test_account_b):
+async def messaging_ready(test_account, test_account_b, mocker):
+    mocker.patch(
+        "client.keystore.browser.device.get_or_create_device_key",
+        return_value=b"\x01" * 32,
+    )
     alice = utils.normalize_address(test_account.address)
     bob = utils.normalize_address(test_account_b.address)
 

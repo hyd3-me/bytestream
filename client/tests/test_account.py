@@ -81,7 +81,8 @@ async def test_unlock_account_returns_no_master_key_for_unknown_address():
 
 
 @pytest.mark.asyncio
-async def test_unlock_account_with_device_key_unlocks_and_returns_ok(master_key):
+async def test_unlock_account_with_device_key_unlocks_and_returns_ok(master_key, mocker):
+    mocker.patch("client.keystore.browser.device.get_or_create_device_key", return_value=b"\x01" * 32)
     async with dict_storage.DictStorage() as storage:
         address = "0xabc"
         mkid = "mkid_1"
@@ -134,7 +135,8 @@ async def test_unlock_account_returns_locked_when_locked():
 
 
 @pytest.mark.asyncio
-async def test_unlock_account_sets_active_address(master_key):
+async def test_unlock_account_sets_active_address(master_key, mocker):
+    mocker.patch("client.keystore.browser.device.get_or_create_device_key", return_value=b"\x01" * 32)
     async with dict_storage.DictStorage() as storage:
         address = "0xabc"
         mkid = "mkid_1"
@@ -156,7 +158,7 @@ def test_setup_new_account_exists():
 
 
 @pytest.mark.asyncio
-async def test_setup_new_account_returns_ok_with_master_key_id(test_account):
+async def test_setup_new_account_returns_ok_with_master_key_id(test_account, mock_device_key):
     async with dict_storage.DictStorage() as storage:
         async with helpers.LocalSignerProvider(test_account) as provider:
             result = await account.setup_new_account(storage, provider)
@@ -168,7 +170,7 @@ async def test_setup_new_account_returns_ok_with_master_key_id(test_account):
 
 
 @pytest.mark.asyncio
-async def test_setup_new_account_persists_all_state(test_account):
+async def test_setup_new_account_persists_all_state(test_account, mock_device_key):
     async with dict_storage.DictStorage() as storage:
         address = test_account.address.lower()
         async with helpers.LocalSignerProvider(test_account) as provider:
@@ -189,7 +191,7 @@ async def test_setup_new_account_persists_all_state(test_account):
 
 
 @pytest.mark.asyncio
-async def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b):
+async def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_account_b, mock_device_key):
     async with dict_storage.DictStorage() as storage:
         alice = test_account.address.lower()
         bob = test_account_b.address.lower()
@@ -223,7 +225,7 @@ async def test_full_cycle_setup_exchange_encrypt_decrypt(test_account, test_acco
 
 
 @pytest.mark.asyncio
-async def test_shared_secret_between_two_users(test_account, test_account_b):
+async def test_shared_secret_between_two_users(test_account, test_account_b, mock_device_key):
     async with dict_storage.DictStorage() as storage:
         alice = test_account.address.lower()
         bob = test_account_b.address.lower()
@@ -261,7 +263,7 @@ async def test_shared_secret_between_two_users(test_account, test_account_b):
 
 
 @pytest.mark.asyncio
-async def test_setup_new_account_normalizes_address_to_lowercase(test_account):
+async def test_setup_new_account_normalizes_address_to_lowercase(test_account, mock_device_key):
     async with dict_storage.DictStorage() as storage:
 
         class _ChecksumProvider(signing_provider.SignatureProvider):
