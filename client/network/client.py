@@ -6,21 +6,19 @@
 
 import socketio
 
-from client.network import types
+from client.network import config as network_config
 
 # --- Public API ---
 
 
 class NetworkClient:
-    def __init__(
-        self, connection_type: types.ConnectionType = types.ConnectionType.INTERNET
-    ):
-        self.connection_type = connection_type
+    def __init__(self, config: network_config.ServerConfig | None = None):
+        self.config = config or network_config.ServerConfig()
         self._sio = None
 
     async def __aenter__(self) -> "NetworkClient":
         self._sio = socketio.AsyncClient()
-        await self._sio.connect("http://127.0.0.1:8000")
+        await self._sio.connect(str(self.config.url))
         return self
 
     async def __aexit__(self, *exc) -> None:
