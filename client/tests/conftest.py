@@ -23,6 +23,7 @@ from client import crypto, crypto_constants, utils
 from client.signing import provider as signing_provider
 from client.storage import dict_storage
 from client.tests import helpers
+from backend.tests.fixtures_server import live_server  # noqa: F401
 from client.keystore.browser import device as keystore_device
 from client.keystore.browser import packages as keystore_browser_packages
 from client.keystore.browser import protection as keystore_account_protection
