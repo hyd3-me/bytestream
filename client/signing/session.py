@@ -12,6 +12,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from client.signing import server
+import shared.uvicorn_helpers as uvicorn_helpers
 
 # --- Constants ---
 
@@ -24,7 +25,7 @@ class SignatureSession:
     def __init__(self):
         self._nonce = ""
         self._app: FastAPI | None = None
-        self._uvicorn: server.SignalingServer | None = None
+        self._uvicorn: uvicorn_helpers.SignalingServer | None = None
         self._uvicorn_task: asyncio.Task | None = None
         self._port = 0
 
@@ -39,7 +40,7 @@ class SignatureSession:
             log_level="warning",
             access_log=False,
         )
-        self._uvicorn = server.SignalingServer(config)
+        self._uvicorn = uvicorn_helpers.SignalingServer(config)
         self._uvicorn_task = asyncio.create_task(self._uvicorn.serve())
 
         await self._uvicorn.wait_started()

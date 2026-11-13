@@ -180,19 +180,6 @@ async def test_submit_signature_rejects_missing_fields(
 
 
 @pytest.mark.asyncio
-async def test_signaling_server_sets_event_on_startup():
-    app = server.create_app("nonce")
-    config = uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning")
-    signaling = server.SignalingServer(config)
-    task = asyncio.create_task(signaling.serve())
-    try:
-        await asyncio.wait_for(signaling.wait_started(), timeout=5)
-    finally:
-        signaling.should_exit = True
-        await task
-
-
-@pytest.mark.asyncio
 async def test_serve_page_includes_description(signature_client, register_request):
     req_id, _ = register_request(message="Test message", description="Test description")
     response = await signature_client.get(f"/test-nonce/sign/{req_id}")

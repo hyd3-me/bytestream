@@ -10,6 +10,7 @@ import socket
 import pytest_asyncio
 import uvicorn
 from main import app
+import shared.uvicorn_helpers as uvicorn_helpers
 
 # --- Helpers ---
 
@@ -31,6 +32,7 @@ async def reset_infrastructure():
     reset_redis_pool()
     await reset_db_pool()
 
+
 # --- Fixtures ---
 
 
@@ -44,10 +46,9 @@ async def live_server():
     sock.close()
 
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
-    server = uvicorn.Server(config)
+    server = uvicorn_helpers.SignalingServer(config)
     task = asyncio.create_task(server.serve())
-    while not server.started:
-        await asyncio.sleep(0.01)
+    await server.wait_started()
 
     yield f"http://127.0.0.1:{port}"
 
