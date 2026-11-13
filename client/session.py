@@ -17,4 +17,4 @@ class ClientSession:
     def __init__(self, storage, config):
         self.storage = storage
         self.config = config
-        self.state = None
+        self.state = SessionState.DISCONNECTED
