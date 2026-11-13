@@ -14,6 +14,7 @@ from client.network import client as network_client
 class SessionState(Enum):
     DISCONNECTED = "disconnected"
     CONNECTING = "connecting"
+    CONNECTED = "connected"
     AUTHENTICATING = "authenticating"
     AUTHENTICATED = "authenticated"
     ERROR = "error"
@@ -28,8 +29,13 @@ class ClientSession:
 
     async def __aenter__(self) -> "ClientSession":
         self._network = network_client.NetworkClient(self.config)
-        await self._network.__aenter__()
         self.state = SessionState.CONNECTING
+        try:
+            await self._network.__aenter__()
+            self.state = SessionState.CONNECTED
+        except Exception:
+            self.state = SessionState.ERROR
+            raise
         return self
 
     async def __aexit__(self, *exc) -> None:
