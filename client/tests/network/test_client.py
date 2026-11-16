@@ -43,3 +43,18 @@ async def test_network_client_uses_server_config_url(mocker):
         pass
 
     mock_sio_instance.connect.assert_awaited_once_with("https://custom.server.app/")
+
+
+@pytest.mark.asyncio
+async def test_network_client_registers_handlers_before_connect(mocker):
+    mock_sio_instance = mocker.AsyncMock()
+    mocker.patch("socketio.AsyncClient", return_value=mock_sio_instance)
+
+    async def handler(data):
+        pass
+
+    network_client = client.NetworkClient(handlers={"auth_challenge": handler})
+
+    async with network_client:
+        mock_sio_instance.on.assert_called_once_with("auth_challenge", handler)
+        mock_sio_instance.connect.assert_awaited_once()
