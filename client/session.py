@@ -4,8 +4,13 @@
 
 # --- Imports ---
 
+import base64
 from enum import Enum
 
+import client.crypto as crypto
+from client.keystore.browser import packages as browser_packages
+from client.keystore.memory import session
+from client.keystore.tab import tab_state
 from client.network import client as network_client
 
 # --- Public API ---
@@ -28,7 +33,12 @@ class ClientSession:
         self._network = None
 
     async def __aenter__(self) -> "ClientSession":
-        self._network = network_client.NetworkClient(self.config)
+        self._network = network_client.NetworkClient(
+            self.config,
+            handlers={
+                "auth_challenge": self._on_auth_challenge,
+            },
+        )
         self.state = SessionState.CONNECTING
         try:
             await self._network.__aenter__()
@@ -43,3 +53,23 @@ class ClientSession:
             await self._network.__aexit__(*exc)
             self._network = None
         self.state = SessionState.DISCONNECTED
+
+    async def _on_auth_challenge(self, data: dict) -> None:
+        address = tab_state.get_active_address()
+        own_mkid = await tab_state.get_current_master_key_id(self.storage, address)
+        own_keys = session.get_session_keys(address, own_mkid)
+        signature = crypto.sign_payload(
+            own_keys["ed25519_private"], data["challenge"].encode()
+        )
+        signature_b64 = base64.b64encode(signature).decode("ascii")
+        package = await browser_packages.get_key_package_by_id(
+            self.storage, address, own_mkid
+        )
+        await self._network.emit(
+            "auth_response",
+            {
+                "address": address,
+                "signature": signature_b64,
+                "package": package,
+            },
+        )

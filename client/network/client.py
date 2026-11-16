@@ -32,3 +32,7 @@ class NetworkClient:
         if self._sio is not None:
             await self._sio.disconnect()
             self._sio = None
+
+    async def emit(self, event: str, data: dict) -> None:
+        if self._sio is not None:
+            await self._sio.emit(event, data)
