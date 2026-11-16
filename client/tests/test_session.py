@@ -92,3 +92,21 @@ async def test_on_auth_challenge_signs_and_sends_response(
         assert payload["signature"]
         assert "package" in payload
         assert payload["package"]["eth_address"] == address
+
+
+@pytest.mark.asyncio
+async def test_on_auth_ok_sets_authenticated_state(mocker):
+    async with dict_storage.DictStorage() as storage:
+        mock_network = mocker.MagicMock()
+        mock_network.__aenter__ = mocker.AsyncMock(return_value=mock_network)
+        mock_network.__aexit__ = mocker.AsyncMock(return_value=None)
+        mock_network.emit = mocker.AsyncMock()
+        mocker.patch("client.network.client.NetworkClient", return_value=mock_network)
+
+        server_config = config.ServerConfig()
+        session_obj = session.ClientSession(storage, server_config)
+
+        async with session_obj:
+            await session_obj._on_auth_ok()
+            assert session_obj.state == session.SessionState.AUTHENTICATED
+            assert session_obj.authenticated_event.is_set()
