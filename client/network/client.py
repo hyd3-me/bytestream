@@ -12,12 +12,19 @@ from client.network import config as network_config
 
 
 class NetworkClient:
-    def __init__(self, config: network_config.ServerConfig | None = None):
+    def __init__(
+        self,
+        config: network_config.ServerConfig | None = None,
+        handlers: dict | None = None,
+    ):
         self.config = config or network_config.ServerConfig()
+        self.handlers = handlers or {}
         self._sio = None
 
     async def __aenter__(self) -> "NetworkClient":
         self._sio = socketio.AsyncClient()
+        for event, handler in self.handlers.items():
+            self._sio.on(event, handler)
         await self._sio.connect(str(self.config.url))
         return self
 
