@@ -6,6 +6,7 @@
 
 import asyncio
 import base64
+import logging
 from enum import Enum
 
 import client.crypto as crypto
@@ -13,6 +14,8 @@ from client.keystore.browser import packages as browser_packages
 from client.keystore.memory import session
 from client.keystore.tab import tab_state
 from client.network import client as network_client
+
+logger = logging.getLogger(__name__)
 
 # --- Public API ---
 
@@ -43,9 +46,11 @@ class ClientSession:
             },
         )
         self.state = SessionState.CONNECTING
+        logger.info("Connecting to %s", self.config.url)
         try:
             await self._network.__aenter__()
             self.state = SessionState.CONNECTED
+            logger.info("Connected to server")
         except Exception:
             self.state = SessionState.ERROR
             raise
@@ -58,6 +63,7 @@ class ClientSession:
         self.state = SessionState.DISCONNECTED
 
     async def _on_auth_challenge(self, data: dict) -> None:
+        await self._network.wait_connected()
         address = tab_state.get_active_address()
         own_mkid = await tab_state.get_current_master_key_id(self.storage, address)
         own_keys = session.get_session_keys(address, own_mkid)
@@ -80,3 +86,6 @@ class ClientSession:
     async def _on_auth_ok(self) -> None:
         self.state = SessionState.AUTHENTICATED
         self.authenticated_event.set()
+
+    async def wait_authenticated(self, timeout: float = 5.0) -> None:
+        await asyncio.wait_for(self.authenticated_event.wait(), timeout=timeout)
