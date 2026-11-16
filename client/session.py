@@ -4,6 +4,7 @@
 
 # --- Imports ---
 
+import asyncio
 import base64
 from enum import Enum
 
@@ -30,6 +31,7 @@ class ClientSession:
         self.storage = storage
         self.config = config
         self.state = SessionState.DISCONNECTED
+        self.authenticated_event = asyncio.Event()
         self._network = None
 
     async def __aenter__(self) -> "ClientSession":
@@ -37,6 +39,7 @@ class ClientSession:
             self.config,
             handlers={
                 "auth_challenge": self._on_auth_challenge,
+                "auth_ok": self._on_auth_ok,
             },
         )
         self.state = SessionState.CONNECTING
@@ -73,3 +76,7 @@ class ClientSession:
                 "package": package,
             },
         )
+
+    async def _on_auth_ok(self) -> None:
+        self.state = SessionState.AUTHENTICATED
+        self.authenticated_event.set()
