@@ -205,3 +205,18 @@ def mock_network_client(mocker):
 @pytest.fixture
 def client_session(storage, mock_network_client):
     return session.ClientSession(storage, network_config.ServerConfig())
+
+
+@pytest_asyncio.fixture
+async def storage_with_account(storage, test_account, mock_device_key):
+    async with helpers.LocalSignerProvider(test_account) as provider:
+        await account.setup_new_account(storage, provider)
+    yield storage
+
+
+@pytest.fixture
+def integration_client_session(live_server, storage_with_account):
+    return session.ClientSession(
+        storage_with_account,
+        network_config.ServerConfig(url=live_server),
+    )
