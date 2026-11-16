@@ -32,7 +32,9 @@ from client.keystore.browser import secrets as keystore_secrets
 from client.keystore.memory import session as keystore_session
 from client.keystore.tab import tab_keys as keystore_tab_keys
 from client.keystore.tab import tab_state as keystore_tab_state
+from client import session
 from client.keystore import account
+from client.network import config as network_config
 from client.protocol import exchange
 from client.protocol import package_ops
 
@@ -182,3 +184,24 @@ async def messaging_ready(test_account, test_account_b, mocker):
             "room_id": room_id,
             "storage": storage,
         }
+
+
+@pytest_asyncio.fixture
+async def storage():
+    async with dict_storage.DictStorage() as s:
+        yield s
+
+
+@pytest.fixture
+def mock_network_client(mocker):
+    mock_network = mocker.MagicMock()
+    mock_network.__aenter__ = mocker.AsyncMock(return_value=mock_network)
+    mock_network.__aexit__ = mocker.AsyncMock(return_value=None)
+    mock_network.emit = mocker.AsyncMock()
+    mocker.patch("client.network.client.NetworkClient", return_value=mock_network)
+    return mock_network
+
+
+@pytest.fixture
+def client_session(storage, mock_network_client):
+    return session.ClientSession(storage, network_config.ServerConfig())
