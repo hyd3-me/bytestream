@@ -62,9 +62,23 @@ def test_is_valid_eth_address_invalid():
 
 def test_to_b64_encodes_bytes_to_base64_string():
     from client.utils import to_b64
+
     assert to_b64(b"\x01\x02") == "AQI="
 
 
 def test_from_b64_decodes_base64_string_to_bytes():
     from client.utils import from_b64
+
     assert from_b64("AQI=") == b"\x01\x02"
+
+
+def test_secure_zero_zeroes_bytearray():
+    secret = b"secret_data"
+    data = bytearray(secret)
+    utils.secure_zero(data)
+    assert data == bytearray(len(secret))
+
+
+def test_secure_zero_rejects_bytes():
+    with pytest.raises(TypeError, match="secure_zero requires bytearray"):
+        utils.secure_zero(b"secret_data")

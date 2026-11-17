@@ -33,3 +33,7 @@ def to_b64(data: bytes) -> str:
 
 def from_b64(data: str) -> bytes:
     return base64.b64decode(data)
+
+
+def secure_zero(data: bytearray) -> None:
+    pass
