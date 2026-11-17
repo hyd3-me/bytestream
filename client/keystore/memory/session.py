@@ -14,7 +14,7 @@ _sessions = {}
 # --- Public API ---
 
 
-def unlock_session(eth_address: str, master_key_id: str, master_key: bytes) -> None:
+def unlock_session(eth_address: str, master_key_id: str, master_key: bytearray) -> None:
     x25519_private, x25519_public = crypto.derive_x25519_keypair(master_key)
     ed25519_private, ed25519_public = crypto.derive_ed25519_keypair(master_key)
     _sessions.setdefault(eth_address, {})[master_key_id] = {
@@ -23,6 +23,8 @@ def unlock_session(eth_address: str, master_key_id: str, master_key: bytes) -> N
         "ed25519_private": ed25519_private,
         "ed25519_public": ed25519_public,
     }
+    for i in range(len(master_key)):
+        master_key[i] = 0
 
 
 def get_session_keys(eth_address: str, master_key_id: str | None = None) -> dict:

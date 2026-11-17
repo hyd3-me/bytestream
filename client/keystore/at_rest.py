@@ -15,5 +15,5 @@ def encrypt_master_key(master_key: bytes, key: bytes) -> tuple[bytes, bytes]:
     return ciphertext, nonce
 
 
-def decrypt_master_key(ciphertext: bytes, nonce: bytes, key: bytes) -> bytes:
-    return crypto.decrypt_message(key, ciphertext, nonce)
+def decrypt_master_key(ciphertext: bytes, nonce: bytes, key: bytes) -> bytearray:
+    return bytearray(crypto.decrypt_message(key, ciphertext, nonce))

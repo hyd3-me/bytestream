@@ -68,14 +68,14 @@ def test_account_b():
 def master_key_a(test_account):
     message = encode_defunct(text=crypto_constants.FIXED_MESSAGE)
     signature = test_account.sign_message(message).signature
-    return crypto.derive_master_key(signature)
+    return bytes(crypto.derive_master_key(signature))
 
 
 @pytest.fixture(scope="session")
 def master_key_b(test_account_b):
     message = encode_defunct(text=crypto_constants.FIXED_MESSAGE)
     signature = test_account_b.sign_message(message).signature
-    return crypto.derive_master_key(signature)
+    return bytes(crypto.derive_master_key(signature))
 
 
 @pytest.fixture(scope="session")

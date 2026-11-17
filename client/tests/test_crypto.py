@@ -35,7 +35,7 @@ def test_derive_master_key_returns_32_bytes(test_account):
 
     key = crypto.derive_master_key(signature)
 
-    assert isinstance(key, bytes)
+    assert isinstance(key, (bytes, bytearray))
     assert len(key) == 32
 
 
@@ -477,7 +477,9 @@ async def test_store_key_package_does_not_set_current(test_account, signed_packa
     async with dict_storage.DictStorage() as storage:
         await browser_packages.store_key_package(storage, signed_package)
         with pytest.raises(ValueError):
-            await tab_state.get_current_key_package(storage, test_account.address.lower())
+            await tab_state.get_current_key_package(
+                storage, test_account.address.lower()
+            )
 
 
 def test_load_x25519_public_key_exists():
@@ -503,14 +505,21 @@ def test_get_peer_key_package_exists():
 async def test_get_peer_key_package_returns_latest(test_account, signed_package):
     async with dict_storage.DictStorage() as storage:
         await browser_packages.store_key_package(storage, signed_package)
-        result = await browser_packages.get_peer_key_package(storage, test_account.address.lower())
+        result = await browser_packages.get_peer_key_package(
+            storage, test_account.address.lower()
+        )
         assert result == signed_package
 
 
 @pytest.mark.asyncio
 async def test_get_peer_key_package_returns_none_when_empty(test_account):
     async with dict_storage.DictStorage() as storage:
-        assert await browser_packages.get_peer_key_package(storage, test_account.address.lower()) is None
+        assert (
+            await browser_packages.get_peer_key_package(
+                storage, test_account.address.lower()
+            )
+            is None
+        )
 
 
 def test_ensure_peer_key_package_exists():
@@ -679,7 +688,7 @@ async def test_derive_and_store_secret_stores_and_returns_secret(
         await browser_packages.store_key_package(storage, signed_package)
         await browser_packages.store_key_package(storage, signed_package_b)
         await tab_state.set_current_master_key_id(storage, own, own_mkid)
-        session.unlock_session(own, own_mkid, master_key_a)
+        session.unlock_session(own, own_mkid, bytearray(master_key_a))
 
         result = await keystore_secrets.derive_and_store_secret(storage, own, peer)
 
@@ -715,9 +724,11 @@ async def test_derive_and_store_secret_with_explicit_peer_mkid(
         await browser_packages.store_key_package(storage, signed_package)
         await browser_packages.store_key_package(storage, signed_package_b)
         await tab_state.set_current_master_key_id(storage, own, own_mkid)
-        session.unlock_session(own, own_mkid, master_key_a)
+        session.unlock_session(own, own_mkid, bytearray(master_key_a))
 
-        result = await keystore_secrets.derive_and_store_secret(storage, own, peer, peer_mkid=peer_mkid)
+        result = await keystore_secrets.derive_and_store_secret(
+            storage, own, peer, peer_mkid=peer_mkid
+        )
 
         assert result is not None
 
@@ -776,7 +787,7 @@ async def test_derive_and_store_secret_returns_none_without_peer_package(
 
         await browser_packages.store_key_package(storage, signed_package)
         await tab_state.set_current_master_key_id(storage, own, own_mkid)
-        session.unlock_session(own, own_mkid, master_key_a)
+        session.unlock_session(own, own_mkid, bytearray(master_key_a))
 
         result = await keystore_secrets.derive_and_store_secret(storage, own, peer)
 
@@ -791,10 +802,14 @@ async def test_ensure_peer_key_package_normalizes_peer_address(
         await browser_packages.store_key_package(storage, signed_package_b)
         checksum_peer = Web3.to_checksum_address(test_account_b.address.lower())
 
-        result = await keystore_exchange.ensure_peer_key_package(storage, "0xaaa", checksum_peer)
+        result = await keystore_exchange.ensure_peer_key_package(
+            storage, "0xaaa", checksum_peer
+        )
 
         assert result is not None
-        assert result["package"]["eth_address"] == test_account_b.address.lower().lower()
+        assert (
+            result["package"]["eth_address"] == test_account_b.address.lower().lower()
+        )
 
 
 @pytest.mark.asyncio
