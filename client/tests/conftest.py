@@ -198,6 +198,7 @@ def mock_network_client(mocker):
     mock_network.__aenter__ = mocker.AsyncMock(return_value=mock_network)
     mock_network.__aexit__ = mocker.AsyncMock(return_value=None)
     mock_network.emit = mocker.AsyncMock()
+    mock_network.wait_connected = mocker.AsyncMock()
     mocker.patch("client.network.client.NetworkClient", return_value=mock_network)
     return mock_network
 
