@@ -5,6 +5,7 @@
 # --- Imports ---
 
 import client.crypto as crypto
+import client.utils as utils
 from client.keystore.tab import tab_state as keystore_tab_state
 
 # --- Storage ---
@@ -23,8 +24,7 @@ def unlock_session(eth_address: str, master_key_id: str, master_key: bytearray) 
         "ed25519_private": ed25519_private,
         "ed25519_public": ed25519_public,
     }
-    for i in range(len(master_key)):
-        master_key[i] = 0
+    utils.secure_zero(master_key)
 
 
 def get_session_keys(eth_address: str, master_key_id: str | None = None) -> dict:
