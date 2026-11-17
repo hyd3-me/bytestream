@@ -48,3 +48,11 @@ def test_is_session_active_returns_true_after_unlock(master_key_a):
     session.unlock_session("0xabc", "mkid_1", master_key_a)
 
     assert session.is_session_active("0xabc") is True
+
+
+def test_unlock_session_zeroes_master_key():
+    master_key = bytearray(b"\x01" * 32)
+
+    session.unlock_session("0xabc", "mkid_1", master_key)
+
+    assert master_key == bytearray(b"\x00" * 32)
