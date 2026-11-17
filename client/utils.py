@@ -36,4 +36,6 @@ def from_b64(data: str) -> bytes:
 
 
 def secure_zero(data: bytearray) -> None:
-    pass
+    if not isinstance(data, bytearray):
+        raise TypeError("secure_zero requires bytearray (mutable)")
+    data[:] = b"\x00" * len(data)
