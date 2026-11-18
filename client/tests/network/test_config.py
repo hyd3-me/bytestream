@@ -25,3 +25,8 @@ def test_server_config_defaults_to_internet():
 def test_server_config_rejects_invalid_url():
     with pytest.raises(ValidationError):
         config.ServerConfig(url="ftp://invalid")
+
+
+def test_normalize_server_url_adds_scheme():
+    result = config.normalize_server_url("custom.app")
+    assert result == "https://custom.app"
