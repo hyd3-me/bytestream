@@ -6,6 +6,8 @@
 
 import aioconsole
 
+from client.session import ClientSession
+
 # --- Public API ---
 
 
@@ -22,3 +24,7 @@ async def run_repl(client_session) -> None:
 
         if line == "/quit":
             break
+
+
+async def main() -> None:
+    pass
