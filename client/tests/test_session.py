@@ -23,9 +23,9 @@ async def test_client_session_initial_state_is_disconnected(client_session):
 
 
 @pytest.mark.asyncio
-async def test_client_session_enters_connected_state(client_session):
+async def test_client_session_enters_connecting_state(client_session):
     async with client_session:
-        assert client_session.state == session.SessionState.CONNECTED
+        assert client_session.state == session.SessionState.CONNECTING
 
 
 @pytest.mark.asyncio
@@ -35,11 +35,10 @@ async def test_client_session_enters_error_state_on_connection_failure(
     error_msg = "Connection failed"
     mock_network_client.__aenter__.side_effect = RuntimeError(error_msg)
 
-    with pytest.raises(RuntimeError, match=error_msg):
-        async with client_session:
-            pass
-
-    assert client_session.state == session.SessionState.ERROR
+    async with client_session:
+        with pytest.raises(RuntimeError, match=error_msg):
+            await client_session.wait_connected()
+        assert client_session.state == session.SessionState.ERROR
 
 
 @pytest.mark.asyncio
