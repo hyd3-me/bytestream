@@ -19,9 +19,8 @@ class ServerConfig(BaseModel):
 
 
 def normalize_server_url(url: str) -> str:
-    if not url:
-        return url
-    parsed = urlparse(url)
-    if not parsed.scheme:
-        return f"https://{url}"
+    if url:
+        parsed = urlparse(url)
+        if not parsed.scheme:
+            url = f"https://{url}"
     return url
