@@ -5,6 +5,7 @@
 # --- Imports ---
 
 import argparse
+import asyncio
 
 import aioconsole
 
@@ -49,3 +50,7 @@ def parse_args(args: list[str] | None = None):
     parser.add_argument("--server", dest="server_url", default=None)
     parser.add_argument("--debug", action="store_true", default=False)
     return parser.parse_args(args)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
