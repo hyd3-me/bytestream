@@ -4,6 +4,8 @@
 
 # --- Imports ---
 
+from urllib.parse import urlparse
+
 from pydantic import BaseModel, AnyHttpUrl
 
 from client.network import types
@@ -17,4 +19,9 @@ class ServerConfig(BaseModel):
 
 
 def normalize_server_url(url: str) -> str:
-    pass
+    if not url:
+        return url
+    parsed = urlparse(url)
+    if not parsed.scheme:
+        return f"https://{url}"
+    return url
