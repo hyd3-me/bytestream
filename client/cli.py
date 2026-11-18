@@ -4,6 +4,8 @@
 
 # --- Imports ---
 
+import argparse
+
 import aioconsole
 
 from client.network.config import ServerConfig
@@ -36,4 +38,7 @@ async def main() -> None:
 
 
 def parse_args(args: list[str] | None = None):
-    pass
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--server", dest="server_url", default=None)
+    parser.add_argument("--debug", action="store_true", default=False)
+    return parser.parse_args(args)
