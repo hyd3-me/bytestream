@@ -8,7 +8,7 @@ import argparse
 
 import aioconsole
 
-from client.network.config import ServerConfig
+from client.network.config import ServerConfig, normalize_server_url
 from client.session import ClientSession
 from client.storage.sqlite import SQLiteStorage
 
@@ -31,8 +31,15 @@ async def run_repl(client_session) -> None:
 
 
 async def main() -> None:
-    async with SQLiteStorage(":memory:") as storage:
+    args = parse_args()
+
+    if args.server_url:
+        url = normalize_server_url(args.server_url)
+        config = ServerConfig(url=url)
+    else:
         config = ServerConfig()
+
+    async with SQLiteStorage(":memory:") as storage:
         async with ClientSession(storage, config) as session:
             await run_repl(session)
 
