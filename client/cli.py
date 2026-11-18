@@ -33,3 +33,7 @@ async def main() -> None:
         config = ServerConfig()
         async with ClientSession(storage, config) as session:
             await run_repl(session)
+
+
+def parse_args(args: list[str] | None = None):
+    pass

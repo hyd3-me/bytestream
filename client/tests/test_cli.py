@@ -30,3 +30,9 @@ async def test_main_runs_repl(mocker):
     await cli.main()
 
     mock_run_repl.assert_awaited_once()
+
+
+def test_parse_args_defaults():
+    args = cli.parse_args([])
+    assert args.server_url is None
+    assert args.debug is False
