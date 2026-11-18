@@ -41,3 +41,8 @@ def test_parse_args_defaults():
 def test_parse_args_custom_server():
     args = cli.parse_args(["--server", "https://custom.app"])
     assert args.server_url == "https://custom.app"
+
+
+def test_parse_args_debug_flag():
+    args = cli.parse_args(["--debug"])
+    assert args.debug is True
