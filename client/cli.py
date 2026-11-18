@@ -4,9 +4,21 @@
 
 # --- Imports ---
 
+import aioconsole
 
 # --- Public API ---
 
 
 async def run_repl(client_session) -> None:
-    pass
+    while True:
+        try:
+            line = await aioconsole.ainput("> ")
+        except EOFError:
+            break
+
+        line = line.strip()
+        if not line:
+            continue
+
+        if line == "/quit":
+            break
