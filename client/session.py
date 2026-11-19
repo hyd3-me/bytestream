@@ -36,6 +36,8 @@ class ClientSession:
         self.state = SessionState.DISCONNECTED
         self.authenticated_event = asyncio.Event()
         self._network = None
+        self._connect_task = None
+        self._connect_error = None
 
     async def __aenter__(self) -> "ClientSession":
         self._network = network_client.NetworkClient(
@@ -47,16 +49,36 @@ class ClientSession:
         )
         self.state = SessionState.CONNECTING
         logger.info("Connecting to %s", self.config.url)
+        self._connect_task = asyncio.create_task(self._connect_and_auth())
+        return self
+
+    async def _connect_and_auth(self) -> None:
         try:
             await self._network.__aenter__()
             self.state = SessionState.CONNECTED
             logger.info("Connected to server")
-        except Exception:
+        except Exception as e:
             self.state = SessionState.ERROR
-            raise
-        return self
+            self._connect_error = e
+            logger.error("Connection failed: %s", e)
+
+    async def wait_connected(self) -> None:
+        if self._connect_task is None:
+            raise RuntimeError("ClientSession not started")
+        try:
+            await self._connect_task
+        except asyncio.CancelledError:
+            raise RuntimeError("Connection was cancelled")
+        if self._connect_error is not None:
+            raise self._connect_error
 
     async def __aexit__(self, *exc) -> None:
+        if self._connect_task is not None and not self._connect_task.done():
+            self._connect_task.cancel()
+            try:
+                await self._connect_task
+            except asyncio.CancelledError:
+                pass
         if self._network is not None:
             await self._network.__aexit__(*exc)
             self._network = None
