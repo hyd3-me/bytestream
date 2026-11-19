@@ -76,3 +76,9 @@ async def test_network_client_registers_handlers_before_connect(mocker):
     async with network_client:
         mock_sio_instance.on.assert_any_call("auth_challenge", handler)
         mock_sio_instance.connect.assert_awaited_once()
+
+
+def test_network_client_initial_state_is_disconnected():
+    network_client = client.NetworkClient()
+
+    assert network_client.state == types.ConnectionState.DISCONNECTED
