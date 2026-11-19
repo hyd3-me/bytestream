@@ -17,5 +17,8 @@ class ConnectionType(Enum):
     # MESH = "mesh"  # Not implemented yet
 
 
-class ConnectionState:
-    pass
+class ConnectionState(Enum):
+    DISCONNECTED = "disconnected"
+    CONNECTING = "connecting"
+    CONNECTED = "connected"
+    ERROR = "error"
