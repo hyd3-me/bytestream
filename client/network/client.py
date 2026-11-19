@@ -9,6 +9,7 @@ import asyncio
 import socketio
 
 from client.network import config as network_config
+from client.network import types as network_types
 
 # --- Public API ---
 
@@ -23,6 +24,7 @@ class NetworkClient:
         self.handlers = handlers or {}
         self._sio = None
         self.connected_event = asyncio.Event()
+        self.state = network_types.ConnectionState.DISCONNECTED
 
     async def __aenter__(self) -> "NetworkClient":
         self._sio = socketio.AsyncClient()
