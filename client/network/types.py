@@ -15,3 +15,7 @@ DEFAULT_SERVER_URL = "https://bytestream.app"
 class ConnectionType(Enum):
     INTERNET = "internet"
     # MESH = "mesh"  # Not implemented yet
+
+
+class ConnectionState:
+    pass

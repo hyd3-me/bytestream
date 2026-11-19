@@ -12,3 +12,7 @@ from client.network import types
 def test_connection_type_internet_exists():
     assert hasattr(types, "ConnectionType")
     assert types.ConnectionType.INTERNET.value == "internet"
+
+
+def test_connection_state_disconnected():
+    assert types.ConnectionState.DISCONNECTED.value == "disconnected"
