@@ -78,7 +78,14 @@ async def test_network_client_registers_handlers_before_connect(mocker):
         mock_sio_instance.connect.assert_awaited_once()
 
 
-def test_network_client_initial_state_is_disconnected():
+@pytest.mark.asyncio
+async def test_network_client_initial_state_is_disconnected(mocker):
+    mock_sio = mocker.MagicMock()
+    mock_sio.connect = mocker.AsyncMock()
+    mock_sio.disconnect = mocker.AsyncMock()
+    mocker.patch("socketio.AsyncClient", return_value=mock_sio)
+
     network_client = client.NetworkClient()
 
-    assert network_client.state == types.ConnectionState.DISCONNECTED
+    async with network_client:
+        assert network_client.state == types.ConnectionState.DISCONNECTED
