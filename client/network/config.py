@@ -18,6 +18,11 @@ class ServerConfig(BaseModel):
     connection_type: types.ConnectionType = types.ConnectionType.INTERNET
 
 
+class ClientConfig(BaseModel):
+    server: ServerConfig = ServerConfig()
+    db_path: str = ":memory:"
+
+
 def normalize_server_url(url: str) -> str:
     if url:
         parsed = urlparse(url)
