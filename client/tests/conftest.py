@@ -195,17 +195,16 @@ async def storage():
 @pytest.fixture
 def mock_network_client(mocker):
     mock_network = mocker.MagicMock()
-    mock_network.__aenter__ = mocker.AsyncMock(return_value=mock_network)
-    mock_network.__aexit__ = mocker.AsyncMock(return_value=None)
+    mock_network.connect = mocker.AsyncMock()
     mock_network.emit = mocker.AsyncMock()
     mock_network.wait_connected = mocker.AsyncMock()
-    mocker.patch("client.network.client.NetworkClient", return_value=mock_network)
+    mock_network.on = mocker.MagicMock()
     return mock_network
 
 
 @pytest.fixture
 def client_session(storage, mock_network_client):
-    return session.ClientSession(storage, network_config.ServerConfig())
+    return session.ClientSession(storage, mock_network_client)
 
 
 @pytest_asyncio.fixture
@@ -221,3 +220,12 @@ def integration_client_session(live_server, storage_with_account):
         storage_with_account,
         network_config.ServerConfig(url=live_server),
     )
+
+
+@pytest.fixture
+def mock_sio(mocker):
+    mock_sio = mocker.MagicMock()
+    mock_sio.connect = mocker.AsyncMock()
+    mock_sio.disconnect = mocker.AsyncMock()
+    mocker.patch("socketio.AsyncClient", return_value=mock_sio)
+    return mock_sio
