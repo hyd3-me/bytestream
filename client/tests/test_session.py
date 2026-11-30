@@ -108,3 +108,14 @@ async def test_exit_after_auth_notifies_not_authenticated(client_session):
         client_session.on_state_change(received.append)
 
     assert received == [session.SessionState.NOT_AUTHENTICATED]
+
+
+@pytest.mark.asyncio
+async def test_open_session_returns_client_session():
+    """open_session returns ClientSession with correct components."""
+    cfg = config.ClientConfig()
+    
+    async with session.open_session(cfg) as sess:
+        assert isinstance(sess, session.ClientSession)
+        assert hasattr(sess, "default_transport")
+        assert hasattr(sess, "storage")

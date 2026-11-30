@@ -7,6 +7,8 @@
 import asyncio
 import base64
 import logging
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
 from enum import Enum
 
 import aioconsole
@@ -16,6 +18,9 @@ import client.state as state
 from client.keystore.browser import packages as browser_packages
 from client.keystore.memory import session
 from client.keystore.tab import tab_state
+from client.network import client as network_client
+from client.network import config as network_config
+from client.storage.sqlite import SQLiteStorage
 
 logger = logging.getLogger(__name__)
 
@@ -124,3 +129,19 @@ class ClientSession(state.StateObservable):
 
     async def wait_authenticated(self, timeout: float = 5.0) -> None:
         await asyncio.wait_for(self.authenticated_event.wait(), timeout=timeout)
+
+
+@asynccontextmanager
+async def open_session(
+    config: network_config.ClientConfig,
+) -> AsyncIterator[ClientSession]:
+    """Assemble storage, transport and session, managing their lifetimes."""
+    async with AsyncExitStack() as stack:
+        storage = await stack.enter_async_context(SQLiteStorage(config.db_path))
+        transport = await stack.enter_async_context(
+            network_client.NetworkClient(config.server)
+        )
+        client_session = await stack.enter_async_context(
+            ClientSession(storage, transport)
+        )
+        yield client_session
