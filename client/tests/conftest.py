@@ -34,6 +34,7 @@ from client.keystore.tab import tab_keys as keystore_tab_keys
 from client.keystore.tab import tab_state as keystore_tab_state
 from client import session
 from client.keystore import account
+from client.network import client as network_client
 from client.network import config as network_config
 from client.protocol import exchange
 from client.protocol import package_ops
@@ -214,12 +215,12 @@ async def storage_with_account(storage, test_account, mock_device_key):
     yield storage
 
 
-@pytest.fixture
-def integration_client_session(live_server, storage_with_account):
-    return session.ClientSession(
-        storage_with_account,
-        network_config.ServerConfig(url=live_server),
-    )
+@pytest_asyncio.fixture
+async def integration_client_session(live_server, storage_with_account):
+    async with network_client.NetworkClient(
+        network_config.ServerConfig(url=live_server)
+    ) as transport:
+        yield session.ClientSession(storage_with_account, transport)
 
 
 @pytest.fixture

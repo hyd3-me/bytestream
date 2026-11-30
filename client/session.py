@@ -74,8 +74,11 @@ class ClientSession(state.StateObservable):
         if self._connect_error is not None:
             raise self._connect_error
 
-    async def run(self) -> None:
+    def start_connecting(self) -> None:
         self._connect_task = asyncio.create_task(self._connect_and_auth())
+
+    async def run(self) -> None:
+        self.start_connecting()
         try:
             await self._run_repl()
         finally:

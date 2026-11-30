@@ -119,3 +119,10 @@ async def test_open_session_returns_client_session():
         assert isinstance(sess, session.ClientSession)
         assert hasattr(sess, "default_transport")
         assert hasattr(sess, "storage")
+
+@pytest.mark.asyncio
+async def test_start_connecting_initiates_connection(client_session, mock_network_client):
+    async with client_session:
+        client_session.start_connecting()
+        await client_session.wait_connected()
+        mock_network_client.connect.assert_awaited_once()
