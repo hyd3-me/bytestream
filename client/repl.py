@@ -13,6 +13,10 @@ class Repl:
     def __init__(self, session):
         self.session = session
         self._prompt = PromptSession(bottom_toolbar=self._render_toolbar)
+        self.session.on_state_change(self._on_state_change)
+
+    def _on_state_change(self, _state) -> None:
+        self._prompt.app.invalidate()
 
     def _render_toolbar(self) -> str:
         return (
