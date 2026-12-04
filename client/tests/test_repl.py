@@ -56,3 +56,13 @@ def test_toolbar_shows_current_states(mock_prompt, client_session):
     text = str(toolbar())
     assert types.ConnectionState.CONNECTED.value in text
     assert client_session.state.value in text
+
+
+@pytest.mark.asyncio
+async def test_auth_state_change_triggers_redraw(mock_prompt, client_session):
+    repl.Repl(client_session)
+    invalidate = repl.PromptSession.return_value.app.invalidate
+
+    await client_session._on_auth_ok()
+
+    invalidate.assert_called_once()
