@@ -33,6 +33,7 @@ from client.keystore.memory import session as keystore_session
 from client.keystore.tab import tab_keys as keystore_tab_keys
 from client.keystore.tab import tab_state as keystore_tab_state
 from client import session
+from client import repl
 from client.keystore import account
 from client.network import client as network_client
 from client.network import config as network_config
@@ -230,3 +231,14 @@ def mock_sio(mocker):
     mock_sio.disconnect = mocker.AsyncMock()
     mocker.patch("socketio.AsyncClient", return_value=mock_sio)
     return mock_sio
+
+
+@pytest.fixture
+def mock_prompt(mocker):
+    prompt = mocker.AsyncMock()
+    mocker.patch.object(
+        repl,
+        "PromptSession",
+        return_value=mocker.MagicMock(prompt_async=prompt),
+    )
+    return prompt
