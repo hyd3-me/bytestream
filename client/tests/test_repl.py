@@ -7,6 +7,7 @@
 import pytest
 
 from client import repl
+from client.network import types
 
 # --- Tests ---
 
@@ -42,3 +43,16 @@ async def test_repl_continues_on_keyboard_interrupt(mock_prompt, client_session)
         pytest.fail("REPL must continue after Ctrl+C, not propagate")
 
     assert mock_prompt.await_count == 2
+
+
+def test_toolbar_shows_current_states(mock_prompt, client_session):
+    client_session.default_transport.state = types.ConnectionState.CONNECTED
+
+    repl.Repl(client_session)
+
+    toolbar = repl.PromptSession.call_args.kwargs.get("bottom_toolbar")
+    assert callable(toolbar), "PromptSession must receive a bottom_toolbar callable"
+
+    text = str(toolbar())
+    assert types.ConnectionState.CONNECTED.value in text
+    assert client_session.state.value in text
