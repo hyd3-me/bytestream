@@ -16,6 +16,11 @@ class Repl:
 
     async def run(self) -> None:
         while True:
-            line = await self._prompt.prompt_async("> ")
+            try:
+                line = await self._prompt.prompt_async("> ")
+            except EOFError:
+                break
+            except KeyboardInterrupt:
+                continue
             if line.strip() == "/quit":
                 break
