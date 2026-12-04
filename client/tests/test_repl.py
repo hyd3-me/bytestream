@@ -66,3 +66,15 @@ async def test_auth_state_change_triggers_redraw(mock_prompt, client_session):
     await client_session._on_auth_ok()
 
     invalidate.assert_called_once()
+
+
+def test_transport_state_change_triggers_redraw(mock_prompt, client_session):
+    repl.Repl(client_session)
+    invalidate = repl.PromptSession.return_value.app.invalidate
+    transport = client_session.default_transport
+
+    transport.on_state_change.assert_called_once()
+    callback = transport.on_state_change.call_args.args[0]
+    callback(types.ConnectionState.CONNECTED)
+
+    invalidate.assert_called_once()
