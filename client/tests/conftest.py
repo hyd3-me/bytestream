@@ -242,3 +242,8 @@ def mock_prompt(mocker):
         return_value=mocker.MagicMock(prompt_async=prompt),
     )
     return prompt
+
+
+@pytest.fixture
+def client_repl(client_session, mock_prompt):
+    return repl.Repl(client_session)
