@@ -12,7 +12,13 @@ from prompt_toolkit import PromptSession
 class Repl:
     def __init__(self, session):
         self.session = session
-        self._prompt = PromptSession()
+        self._prompt = PromptSession(bottom_toolbar=self._render_toolbar)
+
+    def _render_toolbar(self) -> str:
+        return (
+            f"net: {self.session.default_transport.state.value}"
+            f" | auth: {self.session.state.value}"
+        )
 
     async def run(self) -> None:
         while True:
