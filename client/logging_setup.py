@@ -25,6 +25,6 @@ class JsonlFormatter(logging.Formatter):
             "ts": datetime.fromtimestamp(record.created, timezone.utc).isoformat(),
             "lvl": self._LEVELS.get(record.levelno, "I"),
             "mod": record.name,
-            "msg": record.getMessage(),
+            "msg": record.getMessage().replace("\n", " "),
         }
         return json.dumps(payload, ensure_ascii=False)
