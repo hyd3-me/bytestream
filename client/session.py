@@ -11,8 +11,6 @@ from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 from enum import Enum
 
-import aioconsole
-
 import client.crypto as crypto
 import client.state as state
 from client.keystore.browser import packages as browser_packages
@@ -76,24 +74,6 @@ class ClientSession(state.StateObservable):
 
     def start_connecting(self) -> None:
         self._connect_task = asyncio.create_task(self._connect_and_auth())
-
-    async def run(self) -> None:
-        self.start_connecting()
-        try:
-            await self._run_repl()
-        finally:
-            if not self._connect_task.done():
-                self._connect_task.cancel()
-                try:
-                    await self._connect_task
-                except asyncio.CancelledError:
-                    pass
-
-    async def _run_repl(self) -> None:
-        while True:
-            line = await aioconsole.ainput("> ")
-            if line.strip() == "/quit":
-                break
 
     async def __aexit__(self, *exc) -> None:
         if self._connect_task is not None and not self._connect_task.done():

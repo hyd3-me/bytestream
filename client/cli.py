@@ -7,28 +7,11 @@
 import argparse
 import asyncio
 
-import aioconsole
-
 from client import repl
 from client import session
 from client.network import config as network_config
 
 # --- Public API ---
-
-
-async def run_repl(client_session) -> None:
-    while True:
-        try:
-            line = await aioconsole.ainput("> ")
-        except EOFError:
-            break
-
-        line = line.strip()
-        if not line:
-            continue
-
-        if line == "/quit":
-            break
 
 
 async def main() -> None:

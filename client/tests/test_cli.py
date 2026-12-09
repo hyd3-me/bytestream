@@ -13,15 +13,6 @@ from client.network import config as network_config
 
 
 @pytest.mark.asyncio
-async def test_run_repl_exits_on_quit(mocker, client_session):
-    mock_ainput = mocker.patch("aioconsole.ainput", return_value="/quit")
-
-    await cli.run_repl(client_session)
-
-    mock_ainput.assert_awaited_once()
-
-
-@pytest.mark.asyncio
 async def test_main_runs_repl(mocker, mock_open_session, mock_repl):
     mock_args = mocker.Mock()
     mock_args.server_url = None
