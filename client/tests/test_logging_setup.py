@@ -47,3 +47,32 @@ def test_jsonl_formatter_flattens_newlines():
 
     payload = json.loads(line)
     assert payload["msg"] == "multi line message"
+
+def test_jsonl_formatter_includes_ctx_when_provided():
+    record_with_ctx = logging.LogRecord(
+        name="client.session",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="connected",
+        args=(),
+        exc_info=None,
+    )
+    record_with_ctx.ctx = {"host": "localhost"}
+
+    record_without_ctx = logging.LogRecord(
+        name="client.session",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="connected",
+        args=(),
+        exc_info=None,
+    )
+
+    formatter = logging_setup.JsonlFormatter()
+    with_ctx = json.loads(formatter.format(record_with_ctx))
+    without_ctx = json.loads(formatter.format(record_without_ctx))
+
+    assert with_ctx.get("ctx") == {"host": "localhost"}
+    assert "ctx" not in without_ctx
