@@ -31,3 +31,19 @@ def test_jsonl_formatter_emits_required_fields():
     assert payload["lvl"] == "I"
     assert payload["msg"] == "connected"
     assert "ts" in payload
+
+def test_jsonl_formatter_flattens_newlines():
+    record = logging.LogRecord(
+        name="client.session",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="multi\nline message",
+        args=(),
+        exc_info=None,
+    )
+
+    line = logging_setup.JsonlFormatter().format(record)
+
+    payload = json.loads(line)
+    assert payload["msg"] == "multi line message"
