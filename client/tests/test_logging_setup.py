@@ -1,0 +1,33 @@
+"""Tests for logging setup."""
+
+# path: client/tests/test_logging_setup.py
+
+# --- Imports ---
+
+import json
+import logging
+
+from client import logging_setup
+
+# --- Tests ---
+
+
+def test_jsonl_formatter_emits_required_fields():
+    record = logging.LogRecord(
+        name="client.session",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="connected",
+        args=(),
+        exc_info=None,
+    )
+
+    line = logging_setup.JsonlFormatter().format(record)
+
+    assert line is not None, "formatter must return a JSON line"
+    payload = json.loads(line)
+    assert payload["mod"] == "client.session"
+    assert payload["lvl"] == "I"
+    assert payload["msg"] == "connected"
+    assert "ts" in payload
