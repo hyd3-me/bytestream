@@ -9,9 +9,9 @@ import asyncio
 
 import aioconsole
 
-from client.network.config import ServerConfig, normalize_server_url
-from client.session import ClientSession
-from client.storage.sqlite import SQLiteStorage
+from client import repl
+from client import session
+from client.network import config as network_config
 
 # --- Public API ---
 
@@ -35,14 +35,18 @@ async def main() -> None:
     args = parse_args()
 
     if args.server_url:
-        url = normalize_server_url(args.server_url)
-        config = ServerConfig(url=url)
+        server = network_config.ServerConfig(
+            url=network_config.normalize_server_url(args.server_url)
+        )
     else:
-        config = ServerConfig()
+        server = network_config.ServerConfig()
 
-    async with SQLiteStorage(":memory:") as storage:
-        async with ClientSession(storage, config) as session:
-            await run_repl(session)
+    config = network_config.ClientConfig(server=server)
+
+    async with session.open_session(config) as client_session:
+        client_repl = repl.Repl(client_session)
+        client_session.start_connecting()
+        await client_repl.run()
 
 
 def parse_args(args: list[str] | None = None):

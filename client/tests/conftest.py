@@ -247,3 +247,20 @@ def mock_prompt(mocker):
 @pytest.fixture
 def client_repl(client_session, mock_prompt):
     return repl.Repl(client_session)
+
+
+@pytest.fixture
+def mock_open_session(mocker):
+    mock_open = mocker.patch.object(session, "open_session")
+    mock_open.return_value.__aenter__ = mocker.AsyncMock(
+        return_value=mocker.MagicMock()
+    )
+    mock_open.return_value.__aexit__ = mocker.AsyncMock(return_value=False)
+    return mock_open
+
+
+@pytest.fixture
+def mock_repl(mocker):
+    mock_cls = mocker.patch.object(repl, "Repl")
+    mock_cls.return_value.run = mocker.AsyncMock()
+    return mock_cls

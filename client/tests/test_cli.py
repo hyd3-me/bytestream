@@ -7,6 +7,7 @@
 import pytest
 
 from client import cli
+from client.network import config as network_config
 
 # --- Tests ---
 
@@ -21,20 +22,15 @@ async def test_run_repl_exits_on_quit(mocker, client_session):
 
 
 @pytest.mark.asyncio
-async def test_main_runs_repl(mocker):
+async def test_main_runs_repl(mocker, mock_open_session, mock_repl):
     mock_args = mocker.Mock()
     mock_args.server_url = None
     mock_args.debug = False
     mocker.patch("client.cli.parse_args", return_value=mock_args)
 
-    mock_run_repl = mocker.patch("client.cli.run_repl", new_callable=mocker.AsyncMock)
-    mock_client_session = mocker.patch("client.cli.ClientSession")
-    mock_client_session.return_value.__aenter__ = mocker.AsyncMock()
-    mock_client_session.return_value.__aexit__ = mocker.AsyncMock()
-
     await cli.main()
 
-    mock_run_repl.assert_awaited_once()
+    mock_repl.return_value.run.assert_awaited_once()
 
 
 def test_parse_args_defaults():
@@ -54,17 +50,27 @@ def test_parse_args_debug_flag():
 
 
 @pytest.mark.asyncio
-async def test_main_calls_parse_args(mocker):
+async def test_main_calls_parse_args(mocker, mock_open_session, mock_repl):
     mock_args = mocker.Mock()
     mock_args.server_url = None
     mock_args.debug = False
     mock_parse_args = mocker.patch("client.cli.parse_args", return_value=mock_args)
 
-    mocker.patch("client.cli.run_repl", new_callable=mocker.AsyncMock)
-    mock_client_session = mocker.patch("client.cli.ClientSession")
-    mock_client_session.return_value.__aenter__ = mocker.AsyncMock()
-    mock_client_session.return_value.__aexit__ = mocker.AsyncMock()
-
     await cli.main()
 
     mock_parse_args.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_main_passes_client_config_to_open_session(
+    mocker, mock_open_session, mock_repl
+):
+    mock_args = mocker.Mock()
+    mock_args.server_url = "https://custom.app"
+    mock_args.debug = False
+    mocker.patch("client.cli.parse_args", return_value=mock_args)
+
+    await cli.main()
+
+    mock_open_session.assert_called_once()
+    assert isinstance(mock_open_session.call_args.args[0], network_config.ClientConfig)
