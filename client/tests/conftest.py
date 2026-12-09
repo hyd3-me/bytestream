@@ -4,6 +4,7 @@
 
 # --- Imports ---
 
+import logging
 import sys
 from pathlib import Path
 
@@ -264,3 +265,21 @@ def mock_repl(mocker):
     mock_cls = mocker.patch.object(repl, "Repl")
     mock_cls.return_value.run = mocker.AsyncMock()
     return mock_cls
+
+
+@pytest.fixture
+def log_record():
+    def _make(**kwargs):
+        defaults = {
+            "name": "client.session",
+            "level": logging.INFO,
+            "pathname": __file__,
+            "lineno": 1,
+            "msg": "test message",
+            "args": (),
+            "exc_info": None,
+        }
+        defaults.update(kwargs)
+        return logging.LogRecord(**defaults)
+
+    return _make
