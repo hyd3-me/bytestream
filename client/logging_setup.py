@@ -27,4 +27,7 @@ class JsonlFormatter(logging.Formatter):
             "mod": record.name,
             "msg": record.getMessage().replace("\n", " "),
         }
+        ctx = getattr(record, "ctx", None)
+        if ctx:
+            payload["ctx"] = ctx
         return json.dumps(payload, ensure_ascii=False)
