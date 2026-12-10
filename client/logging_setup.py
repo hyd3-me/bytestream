@@ -44,6 +44,6 @@ def terminal_logging(level: int = logging.INFO):
         sys.stdout = proxy
         sys.stderr = proxy
         try:
-            yield
+            yield proxy
         finally:
             sys.stdout, sys.stderr = original_stdout, original_stderr

@@ -78,3 +78,13 @@ def test_terminal_logging_replaces_streams_inside_and_restores_on_exit():
 
     assert sys.stdout is original_stdout
     assert sys.stderr is original_stderr
+
+def test_terminal_logging_routes_log_output_to_proxy():
+    captured = []
+
+    with logging_setup.terminal_logging() as proxy:
+        proxy.write = captured.append
+        logging.getLogger("demo").info("hello")
+
+    assert len(captured) == 1
+    assert "hello" in captured[0]
