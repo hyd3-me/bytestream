@@ -6,6 +6,7 @@
 
 import json
 import logging
+import sys
 
 from client import logging_setup
 
@@ -65,3 +66,15 @@ def test_jsonl_formatter_omits_ctx_when_absent(log_record):
     payload = json.loads(logging_setup.JsonlFormatter().format(record))
 
     assert "ctx" not in payload
+
+
+def test_terminal_logging_replaces_streams_inside_and_restores_on_exit():
+    original_stdout = sys.stdout
+    original_stderr = sys.stderr
+
+    with logging_setup.terminal_logging():
+        assert sys.stdout is not original_stdout
+        assert sys.stderr is not original_stderr
+
+    assert sys.stdout is original_stdout
+    assert sys.stderr is original_stderr

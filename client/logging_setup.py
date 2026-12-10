@@ -6,7 +6,11 @@
 
 import json
 import logging
+import sys
+from contextlib import contextmanager
 from datetime import datetime, timezone
+
+from prompt_toolkit.patch_stdout import StdoutProxy
 
 # --- Public API ---
 
@@ -31,3 +35,8 @@ class JsonlFormatter(logging.Formatter):
         if ctx:
             payload["ctx"] = ctx
         return json.dumps(payload, ensure_ascii=False)
+
+
+@contextmanager
+def terminal_logging(level: int = logging.INFO):
+    yield
