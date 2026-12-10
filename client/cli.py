@@ -7,6 +7,7 @@
 import argparse
 import asyncio
 
+from client import logging_setup
 from client import repl
 from client import session
 from client.network import config as network_config
@@ -26,10 +27,11 @@ async def main() -> None:
 
     config = network_config.ClientConfig(server=server)
 
-    async with session.open_session(config) as client_session:
-        client_repl = repl.Repl(client_session)
-        client_session.start_connecting()
-        await client_repl.run()
+    with logging_setup.terminal_logging():
+        async with session.open_session(config) as client_session:
+            client_repl = repl.Repl(client_session)
+            client_session.start_connecting()
+            await client_repl.run()
 
 
 def parse_args(args: list[str] | None = None):
