@@ -40,6 +40,11 @@ class JsonlFormatter(logging.Formatter):
 @contextmanager
 def terminal_logging(level: int = logging.INFO):
     with StdoutProxy() as proxy:
+        handler = logging.StreamHandler(proxy)
+        handler.setFormatter(JsonlFormatter())
+        root = logging.getLogger()
+        root.addHandler(handler)
+        root.setLevel(level)
         original_stdout, original_stderr = sys.stdout, sys.stderr
         sys.stdout = proxy
         sys.stderr = proxy
@@ -47,3 +52,4 @@ def terminal_logging(level: int = logging.INFO):
             yield proxy
         finally:
             sys.stdout, sys.stderr = original_stdout, original_stderr
+            root.removeHandler(handler)
