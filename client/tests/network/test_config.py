@@ -25,3 +25,9 @@ def test_client_config_defaults_to_persistent_db(monkeypatch, tmp_path):
     cfg = config.ClientConfig()
 
     assert cfg.db_path == str(tmp_path / "bytestream" / "client.db")
+
+
+def test_client_config_debug_uses_memory_db():
+    cfg = config.ClientConfig(debug=True)
+
+    assert cfg.db_path == ":memory:"
