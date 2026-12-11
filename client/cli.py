@@ -25,7 +25,7 @@ async def main() -> None:
     else:
         server = network_config.ServerConfig()
 
-    config = network_config.ClientConfig(server=server)
+    config = network_config.ClientConfig(server=server, debug=args.debug)
 
     with logging_setup.terminal_logging():
         async with session.open_session(config) as client_session:
