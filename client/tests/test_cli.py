@@ -65,3 +65,18 @@ async def test_main_passes_client_config_to_open_session(
 
     mock_open_session.assert_called_once()
     assert isinstance(mock_open_session.call_args.args[0], network_config.ClientConfig)
+
+
+@pytest.mark.asyncio
+async def test_main_debug_flag_uses_memory_storage(
+    mocker, mock_open_session, mock_repl
+):
+    mock_args = mocker.Mock()
+    mock_args.server_url = None
+    mock_args.debug = True
+    mocker.patch("client.cli.parse_args", return_value=mock_args)
+
+    await cli.main()
+
+    config = mock_open_session.call_args.args[0]
+    assert config.db_path == ":memory:"
