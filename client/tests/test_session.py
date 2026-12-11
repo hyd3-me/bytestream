@@ -32,9 +32,11 @@ async def test_client_session_records_connect_error(
     mock_network_client.connect.side_effect = RuntimeError(error_msg)
 
     async with client_session:
-        client_session._connect_task = asyncio.create_task(client_session._connect_and_auth())
+        client_session._connect_task = asyncio.create_task(
+            client_session._connect_and_auth()
+        )
         await client_session._connect_task
-        
+
         with pytest.raises(RuntimeError, match=error_msg):
             await client_session.wait_connected()
         assert client_session.state == session.SessionState.NOT_AUTHENTICATED
@@ -77,6 +79,7 @@ def test_session_state_only_auth_states():
     names = {s.name for s in session.SessionState}
     assert names == {"NOT_AUTHENTICATED", "AUTHENTICATING", "AUTHENTICATED", "ERROR"}
 
+
 @pytest.mark.asyncio
 async def test_on_auth_ok_notifies_subscriber(client_session):
     received = []
@@ -85,6 +88,7 @@ async def test_on_auth_ok_notifies_subscriber(client_session):
         client_session.on_state_change(received.append)
         await client_session._on_auth_ok()
         assert received == [session.SessionState.AUTHENTICATED]
+
 
 @pytest.mark.asyncio
 async def test_on_auth_challenge_notifies_authenticating(
@@ -98,6 +102,7 @@ async def test_on_auth_challenge_notifies_authenticating(
         client_session.on_state_change(received.append)
         await client_session._on_auth_challenge({"challenge": "test_challenge"})
         assert received == [session.SessionState.AUTHENTICATING]
+
 
 @pytest.mark.asyncio
 async def test_exit_after_auth_notifies_not_authenticated(client_session):
@@ -113,15 +118,18 @@ async def test_exit_after_auth_notifies_not_authenticated(client_session):
 @pytest.mark.asyncio
 async def test_open_session_returns_client_session():
     """open_session returns ClientSession with correct components."""
-    cfg = config.ClientConfig()
-    
+    cfg = config.ClientConfig(debug=True)
+
     async with session.open_session(cfg) as sess:
         assert isinstance(sess, session.ClientSession)
         assert hasattr(sess, "default_transport")
         assert hasattr(sess, "storage")
 
+
 @pytest.mark.asyncio
-async def test_start_connecting_initiates_connection(client_session, mock_network_client):
+async def test_start_connecting_initiates_connection(
+    client_session, mock_network_client
+):
     async with client_session:
         client_session.start_connecting()
         await client_session.wait_connected()

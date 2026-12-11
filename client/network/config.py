@@ -14,12 +14,13 @@ from client.network import types
 
 # --- Setup ---
 
+APP_NAME = "bytestream"
 DB_FILENAME = "client.db"
 
 
 def _data_dir() -> Path:
     base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
-    return Path(base) / "bytestream"
+    return Path(base) / APP_NAME
 
 
 # --- Public API ---
@@ -32,9 +33,12 @@ class ServerConfig(BaseModel):
 
 class ClientConfig(BaseModel):
     server: ServerConfig = ServerConfig()
+    debug: bool = False
 
     @property
     def db_path(self) -> str:
+        if self.debug:
+            return ":memory:"
         return str(_data_dir() / DB_FILENAME)
 
 
