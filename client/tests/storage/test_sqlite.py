@@ -33,3 +33,14 @@ async def test_sqlite_storage_keys():
         await storage.set("prefix:b", b"2")
         await storage.set("other:c", b"3")
         assert sorted(await storage.keys("prefix:")) == ["prefix:a", "prefix:b"]
+
+
+@pytest.mark.asyncio
+async def test_sqlite_storage_creates_parent_directory(tmp_path):
+    db_path = tmp_path / "nested" / "dir" / "client.db"
+
+    async with sqlite.SQLiteStorage(str(db_path)) as storage:
+        await storage.set("k", b"v")
+        assert await storage.get("k") == b"v"
+
+    assert db_path.parent.is_dir()
