@@ -4,11 +4,23 @@
 
 # --- Imports ---
 
+import os
+from pathlib import Path
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, AnyHttpUrl
 
 from client.network import types
+
+# --- Setup ---
+
+DB_FILENAME = "client.db"
+
+
+def _data_dir() -> Path:
+    base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    return Path(base) / "bytestream"
+
 
 # --- Public API ---
 
@@ -20,7 +32,10 @@ class ServerConfig(BaseModel):
 
 class ClientConfig(BaseModel):
     server: ServerConfig = ServerConfig()
-    db_path: str = ":memory:"
+
+    @property
+    def db_path(self) -> str:
+        return str(_data_dir() / DB_FILENAME)
 
 
 def normalize_server_url(url: str) -> str:
