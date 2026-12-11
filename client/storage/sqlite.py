@@ -5,6 +5,7 @@
 # --- Imports ---
 
 import functools
+from pathlib import Path
 
 import aiosqlite
 
@@ -30,6 +31,8 @@ class SQLiteStorage(Storage):
         self._conn: aiosqlite.Connection | None = None
 
     async def __aenter__(self) -> "SQLiteStorage":
+        if self._db_path != ":memory:":
+            Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = await aiosqlite.connect(self._db_path)
         await self._conn.execute(
             "CREATE TABLE IF NOT EXISTS storage (key TEXT PRIMARY KEY, value BLOB)"
